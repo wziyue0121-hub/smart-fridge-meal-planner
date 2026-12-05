@@ -1,3 +1,4 @@
+import {deleteInventoryRecord} from './delete-inventory.js';
 import {
     loadInventory,
     saveInventory,
@@ -120,9 +121,24 @@ export function renderInventory() {
             startEditing(record.id);
         });
 
-        item.append(text, editButton);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "删除";
+        remove.onclick = async () => {
+            try {
+                const result = await deleteInventoryRecord(record.id, {loadInventory, saveInventory, refreshInventory: renderInventory});
+                if (result.status === "deleted") {
+                    if (editingId === record.id) resetForm();
+                    message.textContent = "记录已删除。";
+                }
+            } catch (error) {
+                message.textContent = error.message;
+            }
+        };
+        item.append(text, editButton, remove);
         list.appendChild(item);
     }
+    document.dispatchEvent(new Event('inventory-rendered'));
 }
 
 // 新增成功和编辑成功后都刷新列表。
