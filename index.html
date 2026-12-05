@@ -37,9 +37,15 @@
 <ul id="inventory-list"></ul>
     <p id="inventory-message" role="status"></p>
 </section>
-    <section id="expiry-settings"><h2>临期设置</h2></section>
-    <section id="recommendations"><h2>菜谱推荐</h2></section>
-    <section id="meal-plan"><h2>备餐与购物清单</h2></section>
-    <script type="module" src="./inventory.js"></script>
+    <section id="expiry-settings"><h2>临期设置</h2>
+    <form id="expiry-form"><label>提前天数 <input name="days" type="number" min="0" max="30" step="1" required></label><button>保存</button></form></section>
+    <section id="recommendations"><h2>菜谱推荐</h2><ol id="recipe-recommendations"></ol></section>
+    <section id="meal-plan"><h2>备餐与购物清单</h2>
+    <fieldset id="recipe-choices"><legend>选择菜谱</legend></fieldset>
+    <button id="check-stock">检查库存</button>
+    <button id="generate-list">生成购物清单</button>
+    <ul id="stock-results"></ul><h3>最近一次保存的清单</h3><ul id="shopping-list"></ul>
+    </section><p id="feature-status" role="status"></p>
+    <script type="module" src="./app.js"></script>
 </body>
 </html>
