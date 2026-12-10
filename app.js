@@ -1,6 +1,6 @@
-import {renderInventory} from './inventory.js';
+import './inventory.js';
 import {loadInventory} from './inventory-store.js';
-import {getUsableStock, loadThreshold, saveThreshold} from './expiry.js';
+import {getUsableStock, loadThreshold} from './expiry.js';
 import {loadRecipes, recommendRecipes} from './recommendation.js';
 import {checkStock, generateShoppingList} from './stock-check.js';
 
@@ -18,8 +18,6 @@ const readStock = () => getUsableStock(loadInventory());
 
 async function start() {
   const recipes = await loadRecipes();
-  const form = byId('expiry-form');
-  form.elements.days.value = loadThreshold();
   const refreshRecommendations = async () => {
     const ranked = await recommendRecipes(recipes, loadInventory(), {checkStock, thresholdDays:loadThreshold()});
     list('recipe-recommendations', ranked.map(({recipe, expiringCount, missing}) =>
@@ -27,8 +25,16 @@ async function start() {
       (missing.length ? missing.map(r => '缺 ' + name(r.ingredientId) + ' ' + r.shortage + ' ' + r.unit).join('、') : '无需补买') +
       (checkStock([recipe], readStock()).some(row => row.unitMismatch) ? ' · 请核对单位' : '')));
   };
-  document.addEventListener('inventory-rendered', safe(refreshRecommendations));
-  form.onsubmit = safe(() => { saveThreshold(form.elements.days.valueAsNumber); renderInventory(); });
+  const updateRecommendations = async () => {
+    const message = byId('recommendation-status');
+    try {
+      await refreshRecommendations();
+      message.textContent = '';
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  };
+  document.addEventListener('inventory-rendered', updateRecommendations);
   for (const recipe of recipes) {
     const label = document.createElement('label');
     const input = Object.assign(document.createElement('input'), {type:'checkbox',value:recipe.id});
@@ -61,6 +67,6 @@ async function start() {
       ({saved:'购物清单已保存。', covered:'库存足够，无需购买。', 'unit-mismatch':'请先核对库存单位。'})[status]);
   });
   showSaved();
-  await refreshRecommendations();
+  await updateRecommendations();
 }
 safe(start)();

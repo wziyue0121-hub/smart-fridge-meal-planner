@@ -1,4 +1,4 @@
-import {deleteInventoryRecord} from './delete-inventory.js';
+import { deleteInventoryRecord } from "./delete-inventory.js";
 import {
     loadInventory,
     saveInventory,
@@ -7,12 +7,31 @@ import {
 import {
     getExpiryStatus,
     loadThreshold,
+    localToday,
+    saveThreshold,
 } from "./expiry.js";
 
 const form = document.querySelector("#add-ingredient-form");
 const message = document.querySelector("#inventory-message");
 const list = document.querySelector("#inventory-list");
 const emptyMessage = document.querySelector("#empty-inventory");
+const emptyTitle = document.querySelector("#empty-title");
+const emptyDescription = document.querySelector("#empty-description");
+const emptyAdd = document.querySelector("#empty-add");
+const clearFilters = document.querySelector("#clear-filters");
+
+const searchInput = document.querySelector("#inventory-search");
+const statusFilter = document.querySelector("#inventory-filter");
+const sortInput = document.querySelector("#inventory-sort");
+const inventoryCount = document.querySelector("#inventory-count");
+const totalCount = document.querySelector("#count-total");
+const expiringCount = document.querySelector("#count-expiring");
+const expiredCount = document.querySelector("#count-expired");
+
+const thresholdForm = document.querySelector("#threshold-form");
+const thresholdInput = document.querySelector("#threshold-days");
+const thresholdMessage = document.querySelector("#threshold-message");
+const formTitle = document.querySelector("#form-title");
 
 const saveButton = document.querySelector("#save-ingredient");
 const cancelButton = document.querySelector("#cancel-edit");
@@ -36,21 +55,23 @@ const statusNames = {
     expired: "已过期",
 };
 
-// null 表示新增模式，记录 id 表示正在编辑该批次。
+// A null ID means the form is adding a new batch.
 let editingId = null;
 
-// 退出编辑，恢复新增表单。
+// Return the form to add mode.
 function resetForm() {
     editingId = null;
     form.reset();
+    formTitle.textContent = "新增食材";
     saveButton.textContent = "新增食材";
     cancelButton.hidden = true;
+    updateEditingHighlight();
 }
 
-// 点击某条记录的编辑按钮时执行。
+// Fill the form with the selected batch.
 function startEditing(id) {
     try {
-        // 重新读取，确保拿到当前保存的数据。
+        // Read the latest saved record.
         const record = loadInventory().find(item => item.id === id);
 
         if (!record) {
@@ -58,7 +79,7 @@ function startEditing(id) {
             return;
         }
 
-        // 兼容库存中已经存在、但下拉框还没有的食材。
+        // Allow editing ingredients from existing records.
         const optionExists = Array.from(ingredientInput.options)
             .some(option => option.value === record.ingredientId);
 
@@ -74,9 +95,11 @@ function startEditing(id) {
         quantityInput.value = record.quantity;
         expiryInput.value = record.expiryDate;
 
+        formTitle.textContent = "编辑食材";
         saveButton.textContent = "保存修改";
         cancelButton.hidden = false;
         message.textContent = "正在编辑选中的库存批次。";
+        updateEditingHighlight();
 
         quantityInput.focus();
         form.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -85,63 +108,113 @@ function startEditing(id) {
     }
 }
 
-// 显示库存，供新增、编辑和之后的删除功能调用。
+function updateEditingHighlight() {
+    for (const item of list.children) {
+        item.dataset.editing = String(item.dataset.id === editingId);
+    }
+}
+
+// Calculate status once per batch, then render the filtered view.
 export function renderInventory() {
     const records = loadInventory();
     const thresholdDays = loadThreshold();
+    const today = localToday();
+    const query = searchInput.value.trim().toLowerCase();
+    const selectedStatus = statusFilter.value;
 
+    const batches = records.map(record => ({
+        record,
+        name: ingredientNames[record.ingredientId] ?? record.ingredientId,
+        status: getExpiryStatus(record.expiryDate, thresholdDays, today),
+    }));
+
+    totalCount.textContent = batches.length;
+    expiringCount.textContent = batches.filter(batch => batch.status === "expiring").length;
+    expiredCount.textContent = batches.filter(batch => batch.status === "expired").length;
+
+    const visibleBatches = batches.filter(({ record, name, status }) => {
+        const matchesSearch = name.toLowerCase().includes(query)
+            || record.ingredientId.toLowerCase().includes(query);
+        return matchesSearch && (selectedStatus === "all" || status === selectedStatus);
+    });
+
+    if (sortInput.value === "expiry") {
+        visibleBatches.sort((left, right) =>
+            left.record.expiryDate.localeCompare(right.record.expiryDate));
+    }
+
+    inventoryCount.textContent = `显示 ${visibleBatches.length} / ${batches.length} 个批次`;
     list.replaceChildren();
-    emptyMessage.hidden = records.length > 0;
+    emptyMessage.hidden = visibleBatches.length > 0;
 
-    for (const record of records) {
+    const hasStock = batches.length > 0;
+    emptyTitle.textContent = hasStock ? "没有符合条件的食材" : "冰箱里还没有食材";
+    emptyDescription.textContent = hasStock
+        ? "试试其他关键词，或清除筛选。"
+        : "新增一条记录，就能在这里查看到期日期和状态。";
+    emptyAdd.hidden = hasStock;
+    clearFilters.hidden = !hasStock;
+
+    for (const { record, name, status } of visibleBatches) {
         const item = document.createElement("li");
         item.dataset.id = record.id;
-
-        const name = ingredientNames[record.ingredientId]
-            ?? record.ingredientId;
         const unit = unitNames[record.unit] ?? record.unit;
 
-        const status = getExpiryStatus(
-            record.expiryDate,
-            thresholdDays,
-        );
+        const summary = document.createElement("div");
+        const title = document.createElement("strong");
+        title.className = "item-name";
+        title.textContent = name;
 
-        const text = document.createElement("span");
-        text.textContent =
-            `${name} · ${record.quantity} ${unit}` +
-            ` · 到期日期 ${record.expiryDate}` +
-            ` · ${statusNames[status]}`;
+        const details = document.createElement("span");
+        details.className = "item-details";
+        details.textContent = `${record.quantity} ${unit} · ${record.expiryDate} 到期`;
+        summary.append(title, details);
+
+        const badge = document.createElement("span");
+        badge.className = `status status-${status}`;
+        badge.textContent = statusNames[status];
 
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.className = "edit-button";
         editButton.textContent = "编辑";
+        editButton.setAttribute("aria-label", `编辑${name}，${record.expiryDate}到期的批次`);
+        editButton.addEventListener("click", () => startEditing(record.id));
 
-        editButton.addEventListener("click", () => {
-            startEditing(record.id);
-        });
-
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "删除";
-        remove.onclick = async () => {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "secondary-button";
+        deleteButton.textContent = "删除";
+        deleteButton.setAttribute("aria-label", `删除${name}，${record.expiryDate}到期的批次`);
+        deleteButton.addEventListener("click", async () => {
             try {
-                const result = await deleteInventoryRecord(record.id, {loadInventory, saveInventory, refreshInventory: renderInventory});
+                const result = await deleteInventoryRecord(record.id, {
+                    loadInventory, saveInventory, refreshInventory: renderInventory,
+                });
                 if (result.status === "deleted") {
                     if (editingId === record.id) resetForm();
                     message.textContent = "记录已删除。";
+                } else if (result.status === "not-found") {
+                    message.textContent = "该记录已不存在。";
+                    refreshInventory();
                 }
             } catch (error) {
-                message.textContent = error.message;
+                message.textContent = `删除失败：${error.message}`;
             }
-        };
-        item.append(text, editButton, remove);
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "form-actions";
+        actions.append(editButton, deleteButton);
+        item.append(summary, badge, actions);
         list.appendChild(item);
     }
-    document.dispatchEvent(new Event('inventory-rendered'));
+
+    updateEditingHighlight();
+    document.dispatchEvent(new Event("inventory-rendered"));
 }
 
-// 新增成功和编辑成功后都刷新列表。
+// Refresh the overview after a successful save.
 function refreshAfterSave() {
     try {
         renderInventory();
@@ -173,10 +246,10 @@ form.addEventListener("submit", (event) => {
     const isEditing = editingId !== null;
 
     try {
-        // 使用王忆凝的函数，检查日期是否有效。
+        // Validate the date using the shared expiry module.
         getExpiryStatus(expiryDate, loadThreshold());
 
-        // 保存前重新读取，保留其他批次的最新数据。
+        // Read the latest inventory before saving.
         const records = loadInventory();
 
         if (isEditing) {
@@ -189,7 +262,7 @@ form.addEventListener("submit", (event) => {
                 return;
             }
 
-            // 保留原记录的 id、单位及其他已有字段。
+            // Keep the existing ID, unit, and other fields.
             records[index] = {
                 ...records[index],
                 ingredientId,
@@ -225,8 +298,44 @@ cancelButton.addEventListener("click", () => {
     message.textContent = "已取消编辑。";
 });
 
-try {
-    renderInventory();
-} catch (error) {
-    message.textContent = `库存读取失败：${error.message}`;
+function refreshInventory() {
+    try {
+        renderInventory();
+    } catch (error) {
+        message.textContent = `库存读取失败：${error.message}`;
+    }
 }
+
+// Update the list as the search, filter, or sort changes.
+searchInput.addEventListener("input", refreshInventory);
+statusFilter.addEventListener("change", refreshInventory);
+sortInput.addEventListener("change", refreshInventory);
+clearFilters.addEventListener("click", () => {
+    searchInput.value = "";
+    statusFilter.value = "all";
+    refreshInventory();
+    searchInput.focus();
+});
+
+// Save the threshold and immediately update the status badges and counts.
+thresholdForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    try {
+        saveThreshold(thresholdInput.valueAsNumber);
+        thresholdMessage.textContent = "临期天数已保存。";
+    } catch (error) {
+        thresholdMessage.textContent = `保存失败：${error.message}`;
+        return;
+    }
+
+    refreshInventory();
+});
+
+try {
+    thresholdInput.value = loadThreshold();
+} catch (error) {
+    thresholdMessage.textContent = `无法读取临期设置：${error.message}`;
+}
+
+refreshInventory();
