@@ -6,6 +6,7 @@ function validateThreshold(days) {
     throw new RangeError('临期阈值必须是 0–30 的整数');
 }
 
+// Use the default if the saved setting is missing or invalid.
 export function loadThreshold(storage = localStorage) {
   const raw = storage.getItem(thresholdKey);
   const days = raw === null ? defaultThreshold : Number(raw);
@@ -18,6 +19,7 @@ export function saveThreshold(days, storage = localStorage) {
   storage.setItem(thresholdKey, String(days));
 }
 
+// Compare calendar dates without daylight-saving offsets.
 function dayNumber(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
     throw new RangeError('到期日期必须为 YYYY-MM-DD');
@@ -32,12 +34,14 @@ export function localToday(date = new Date()) {
     .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0')).join('-');
 }
 
+// A batch expiring today is still usable.
 export function getExpiryStatus(expiryDate, thresholdDays = defaultThreshold, today = localToday()) {
   validateThreshold(thresholdDays);
   const remaining = dayNumber(expiryDate) - dayNumber(today);
   return remaining < 0 ? 'expired' : remaining <= thresholdDays ? 'expiring' : 'normal';
 }
 
+// Combine usable batches by ingredient and unit.
 export function getUsableStock(records, today = localToday()) {
   const totals = new Map();
   for (const { ingredientId, unit, quantity, expiryDate } of records) {
