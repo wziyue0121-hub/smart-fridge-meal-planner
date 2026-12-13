@@ -10,10 +10,11 @@
     <!-- Page navigation links to the main sections. -->
     <header class="site-header">
         <div class="shell header-inner">
-            <a class="brand" href="#top"><span class="brand-icon" aria-hidden="true">▤</span> Smart Fridge</a>
+            <a class="brand" href="#top"><span class="brand-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 10h14M8 6v1m0 6v3"/></svg></span> Smart Fridge</a>
             <nav aria-label="主导航">
                 <a href="#inventory">库存管理</a>
-                <a href="#expiry-settings">临期设置</a>
+                <a href="#recommendations">菜谱推荐</a>
+                <a href="#meal-plan">备餐清单</a>
             </nav>
         </div>
     </header>
@@ -23,74 +24,105 @@
         <section class="overview" aria-labelledby="page-title">
             <div class="hero">
                 <div>
-                    <p class="eyebrow" lang="en">FRIDGE OVERVIEW</p>
                     <h1 id="page-title">冰箱库存总览</h1>
                     <p class="hero-description">记录食材批次，优先用掉即将到期的食材。</p>
-                    <a class="hero-link" href="#add-ingredient-form">＋ 新增食材</a>
+                    <div class="form-actions hero-actions">
+                        <a class="hero-link" href="#add-ingredient-form">＋ 新增食材</a>
+                        <button id="load-demo" type="button" class="secondary-button">载入演示数据</button>
+                        <button id="clear-data" type="button" class="secondary-button">清空数据</button>
+                    </div>
+                    <p id="demo-status" class="message" role="status"></p>
                 </div>
-                <div class="hero-decoration" aria-hidden="true"></div>
+                <figure class="hero-illustration">
+                    <img src="./hero-illustration.jpg" alt="新鲜食材与磨砂保鲜盒静物插画">
+                </figure>
             </div>
             <dl class="stats">
-                <div class="stat stat-total"><dt>库存批次</dt><dd id="count-total">—</dd></div>
+                <div class="stat stat-total"><dt>库存批次<small>含耗尽</small></dt><dd id="count-total">—</dd></div>
                 <div class="stat stat-expiring"><dt>即将到期</dt><dd id="count-expiring">—</dd></div>
                 <div class="stat stat-expired"><dt>已经过期</dt><dd id="count-expired">—</dd></div>
             </dl>
         </section>
 
-        <div class="workspace" id="inventory">
-            <section class="panel stock-panel" aria-labelledby="stock-title">
-                <div class="panel-heading">
-                    <div>
-                        <h2 id="stock-title">当前库存</h2>
-                        <p id="inventory-count" aria-live="polite"></p>
+        <div class="workspace">
+            <div class="workspace-column">
+                <section id="inventory" class="panel stock-panel" aria-labelledby="stock-title">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="stock-title">当前库存</h2>
+                            <p id="inventory-count" aria-live="polite"></p>
+                        </div>
+                        <label class="sort-control">
+                            <span>排序</span>
+                            <select id="inventory-sort">
+                                <option value="expiry">按到期日</option>
+                                <option value="added">按录入顺序</option>
+                            </select>
+                        </label>
                     </div>
-                    <label class="sort-control">
-                        <span>排序</span>
-                        <select id="inventory-sort">
-                            <option value="expiry">按到期日</option>
-                            <option value="added">按录入顺序</option>
-                        </select>
-                    </label>
-                </div>
-                <!-- Filters affect the list without changing saved records. -->
-                <div class="filters">
-                    <label>
-                        <span>搜索食材</span>
-                        <input id="inventory-search" type="search" placeholder="例如：鸡蛋">
-                    </label>
-                    <label>
-                        <span>到期状态</span>
-                        <select id="inventory-filter">
-                            <option value="all">全部状态</option>
-                            <option value="normal">正常</option>
-                            <option value="expiring">临期</option>
-                            <option value="expired">已过期</option>
-                        </select>
-                    </label>
-                </div>
-                <div id="empty-inventory" class="empty-state">
-                    <span class="empty-icon" aria-hidden="true">▤</span>
-                    <p id="empty-title">冰箱里还没有食材</p>
-                    <p id="empty-description">新增一条记录，就能在这里查看到期日期和状态。</p>
-                    <a id="empty-add" href="#add-ingredient-form">新增第一条记录</a>
-                    <button id="clear-filters" type="button" class="secondary-button" hidden>清除筛选</button>
-                </div>
-                <ul id="inventory-list"></ul>
-            </section>
+                    <!-- Filters affect the list without changing saved records. -->
+                    <div class="filters">
+                        <label>
+                            <span>搜索食材</span>
+                            <input id="inventory-search" type="search" placeholder="例如：鸡蛋">
+                        </label>
+                        <label>
+                            <span>到期状态</span>
+                            <select id="inventory-filter">
+                                <option value="all">全部状态</option>
+                                <option value="normal">正常</option>
+                                <option value="expiring">临期</option>
+                                <option value="expired">已过期</option>
+                                <option value="depleted">已耗尽</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="empty-inventory" class="empty-state">
+                        <span class="empty-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M5 10h14M8 6v1m0 6v3"/></svg></span>
+                        <p id="empty-title">冰箱里还没有食材</p>
+                        <p id="empty-description">新增一条记录，就能在这里查看到期日期和状态。</p>
+                        <a id="empty-add" href="#add-ingredient-form">新增第一条记录</a>
+                        <button id="clear-filters" type="button" class="secondary-button" hidden>清除筛选</button>
+                    </div>
+                    <ul id="inventory-list"></ul>
+                    <button id="clear-depleted" type="button" class="secondary-button" disabled>清理已耗尽记录</button>
+                </section>
 
-            <aside class="sidebar" aria-label="库存管理工具">
+                <section id="recommendations" class="panel">
+                    <h2>菜谱推荐</h2>
+                    <div class="form-actions">
+                        <label class="inline-choice"><input id="ready-only" type="checkbox"> 只看现在能做的</label>
+                        <button id="open-custom-recipe" class="secondary-button" type="button">自定义菜谱</button>
+                    </div>
+                    <ol id="recipe-recommendations"></ol>
+                    <p id="recommendation-status" class="message" role="status"></p>
+                </section>
+            </div>
+            <div class="workspace-column">
                 <section class="panel" aria-labelledby="form-title">
                     <h2 id="form-title">新增食材</h2>
                     <!-- The same form is used to add or edit a batch. -->
                     <form id="add-ingredient-form">
                         <label for="ingredient">食材</label>
-                        <select id="ingredient" name="ingredientId" required>
-                            <option value="">请选择食材</option>
-                            <option value="egg">鸡蛋（个）</option>
-                            <option value="tomato">番茄（个）</option>
-                        </select>
-                        <label for="quantity">数量</label>
-                        <input id="quantity" name="quantity" type="number" min="0" step="1" placeholder="例如：6" required>
+                        <div class="ingredient-picker">
+                            <input id="ingredient" name="ingredientId" autocomplete="off" role="combobox"
+                                aria-controls="ingredient-menu" aria-expanded="false" aria-autocomplete="list"
+                                maxlength="60" placeholder="选择常见食材或输入名称" required>
+                            <button type="button" id="ingredient-toggle" aria-label="显示全部食材"
+                                aria-controls="ingredient-menu" aria-expanded="false">▾</button>
+                            <div id="ingredient-menu" role="listbox" aria-label="食材选项" hidden></div>
+                        </div>
+                        <datalist id="ingredient-options"></datalist>
+                        <div class="form-row-2">
+                            <div>
+                                <label for="quantity">数量</label>
+                                <input id="quantity" name="quantity" type="number" min="0" step="any" placeholder="例如：6" required>
+                            </div>
+                            <div>
+                                <label for="unit">单位</label>
+                                <select id="unit" name="unit" required></select>
+                            </div>
+                        </div>
                         <label for="expiry-date">到期日期</label>
                         <input id="expiry-date" name="expiryDate" type="date" required>
                         <div class="form-actions">
@@ -113,23 +145,98 @@
                     </form>
                     <p id="threshold-message" class="message" role="status"></p>
                 </section>
-            </aside>
-        </div>
 
-        <!-- Keep these section IDs available for the meal-planning modules. -->
-        <div class="project-sections">
-            <section id="recommendations" class="panel"><h2>菜谱推荐</h2><ol id="recipe-recommendations"></ol><p id="recommendation-status" class="message" role="status"></p></section>
-            <section id="meal-plan" class="panel"><h2>备餐与购物清单</h2><fieldset id="recipe-choices"><legend>选择菜谱</legend></fieldset>
-                <div class="form-actions">
-                    <button id="check-stock" class="secondary-button" type="button">检查库存</button>
-                    <button id="generate-list" class="primary-button" type="button">生成购物清单</button>
-                </div>
-                <p id="feature-status" class="message" role="status"></p>
-                <ul id="stock-results"></ul>
-                <h3>最近一次保存的清单</h3><ul id="shopping-list"></ul>
-            </section>
+                <section id="meal-plan" class="panel">
+                    <h2>备餐与购物清单</h2>
+                    <fieldset id="recipe-choices"><legend>选择菜谱</legend></fieldset>
+                    <div class="form-actions">
+                        <button id="check-stock" class="secondary-button" type="button">检查库存</button>
+                        <button id="generate-list" class="primary-button" type="button">生成购物清单</button>
+                    </div>
+                    <p id="feature-status" class="message" role="status"></p>
+                    <div id="stock-results"></div>
+                    <div class="section-subhead">
+                        <h3>购物清单</h3>
+                        <button id="toggle-all-shopping" class="text-button" type="button" hidden>全选</button>
+                    </div>
+                    <p id="shopping-empty" class="message">当前没有购物清单。</p>
+                    <p id="shopping-warning" role="status"></p>
+                    <ul id="shopping-list"></ul>
+                    <div class="form-actions">
+                        <button id="clear-shopping" class="secondary-button" type="button">清空清单</button>
+                        <button id="copy-shopping" class="secondary-button" type="button">复制清单文本</button>
+                    </div>
+                    <section class="quick-actions" aria-labelledby="quick-title">
+                        <h3 id="quick-title">快捷操作</h3>
+                        <label for="purchase-expiry">已购食材到期日期（所勾选食材共用）</label>
+                        <input id="purchase-expiry" type="date">
+                        <div class="form-actions">
+                            <button id="add-purchased" class="secondary-button" type="button">勾选已购一键入库</button>
+                            <button id="cook-meal" class="secondary-button" type="button">确认做菜并按临期优先扣减库存</button>
+                        </div>
+                        <p id="quick-status" class="message" role="status"></p>
+                    </section>
+                </section>
+            </div>
         </div>
+        <dialog id="custom-recipe-dialog" aria-labelledby="custom-recipe-title">
+            <form id="custom-recipe-form">
+                <h2 id="custom-recipe-title">自定义菜谱</h2>
+                <label for="custom-recipe-name">菜名</label>
+                <input id="custom-recipe-name" maxlength="80" required>
+                <div id="custom-recipe-ingredients"></div>
+                <div class="form-actions">
+                    <button id="add-recipe-ingredient" class="secondary-button" type="button">添加食材</button>
+                    <button class="primary-button" type="submit">保存菜谱</button>
+                    <button id="close-custom-recipe" class="secondary-button" type="button">取消</button>
+                </div>
+                <p id="custom-recipe-status" class="message" role="status"></p>
+            </form>
+        </dialog>
+
+        <dialog id="legal-dialog" aria-labelledby="legal-title">
+            <div class="legal-modal">
+                <h2 id="legal-title">隐私、伦理与知识产权声明</h2>
+                <div class="legal-sections">
+                    <section>
+                        <h3>1. 本地数据与共享设备</h3>
+                        <p>库存、临期设置、自定义菜谱和购物清单保存在当前浏览器中。应用不会主动上传这些记录，也不使用追踪服务。不同浏览器、文件位置或打开方式可能无法共享数据。清除浏览器数据可能导致记录丢失。</p>
+                        <p>本应用没有账号隔离或应用层加密。共用设备上的其他人可能看到你的记录。使用后可点“清空数据”删除当前存储位置的四类应用记录。复制到剪贴板的内容需另行清理。</p>
+                    </section>
+                    <section>
+                        <h3>2. 日期提醒与推荐依据</h3>
+                        <p>临期提醒依据录入日期及 0–30 天的设置。已过期或耗尽的批次不计入可用量。优先推荐能用到更多种临期食材的菜，再比较缺料种类。请核对标签和实际储存情况，勿仅凭推荐判断食品安全。系统不判断过敏风险，也不提供医疗或营养建议。</p>
+                    </section>
+                    <section>
+                        <h3>3. 素材与工具</h3>
+                        <p>首页插图由 AI 生成。预置菜谱列出菜名、食材及用量。请勿在自定义菜谱中输入敏感信息。离线版本使用 esbuild 打包。</p>
+                    </section>
+                </div>
+                <div class="form-actions">
+                    <button id="close-legal" class="primary-button" type="button">我知道了</button>
+                </div>
+            </div>
+        </dialog>
     </main>
-    <script type="module" src="./app.js"></script>
+
+    <footer class="site-footer">
+        <div class="shell footer-inner">
+            <span>Smart Fridge · Group 13 · 数据仅存本地浏览器</span>
+            <button id="open-legal" class="text-button" type="button">隐私与合规声明</button>
+        </div>
+    </footer>
+    <script>
+        const entry = document.createElement('script');
+        if (location.protocol === 'file:') {
+            entry.src = './offline.js';
+        } else {
+            entry.type = 'module';
+            entry.src = './app.js';
+        }
+        entry.onerror = () => {
+            document.getElementById('demo-status').textContent = '启动失败，请确认项目文件夹完整。';
+        };
+        document.body.append(entry);
+    </script>
 </body>
 </html>
