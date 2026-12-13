@@ -1,3 +1,5 @@
+import { ingredientLabel, resolveIngredient, unitLabel } from "./ingredients.js";
+import { removeDepleted, saveBatch } from "./inventory-records.js";
 import { deleteInventoryRecord } from "./delete-inventory.js";
 import {
     loadInventory,
@@ -5,7 +7,7 @@ import {
 } from "./inventory-store.js";
 
 import {
-    getExpiryStatus,
+    getBatchStatus,
     loadThreshold,
     localToday,
     saveThreshold,
@@ -39,29 +41,26 @@ const cancelButton = document.querySelector("#cancel-edit");
 const ingredientInput = form.elements.namedItem("ingredientId");
 const quantityInput = form.elements.namedItem("quantity");
 const expiryInput = form.elements.namedItem("expiryDate");
-
-const ingredientNames = {
-    egg: "鸡蛋",
-    tomato: "番茄",
-};
-
-const unitNames = {
-    pcs: "个",
-};
+const unitInput = form.elements.namedItem("unit");
+const clearDepleted = document.querySelector("#clear-depleted");
+let catalog;
 
 const statusNames = {
     normal: "正常",
     expiring: "临期",
     expired: "已过期",
+    depleted: "已耗尽",
 };
 
 // A null ID means the form is adding a new batch.
 let editingId = null;
 
 // Return the form to add mode.
-function resetForm() {
+export function resetForm() {
     editingId = null;
     form.reset();
+    unitInput.replaceChildren(...Object.entries(catalog.units)
+        .map(([unit, label]) => new Option(label, unit)));
     formTitle.textContent = "新增食材";
     saveButton.textContent = "新增食材";
     cancelButton.hidden = true;
@@ -79,19 +78,12 @@ function startEditing(id) {
             return;
         }
 
-        // Allow editing ingredients from existing records.
-        const optionExists = Array.from(ingredientInput.options)
-            .some(option => option.value === record.ingredientId);
-
-        if (!optionExists) {
-            const name = ingredientNames[record.ingredientId]
-                ?? record.ingredientId;
-
-            ingredientInput.add(new Option(name, record.ingredientId));
-        }
-
         editingId = record.id;
-        ingredientInput.value = record.ingredientId;
+        ingredientInput.value = ingredientLabel(record.ingredientId, catalog);
+        if (!Array.from(unitInput.options).some(option => option.value === record.unit)) {
+            unitInput.add(new Option(unitLabel(record.unit, catalog), record.unit));
+        }
+        unitInput.value = record.unit;
         quantityInput.value = record.quantity;
         expiryInput.value = record.expiryDate;
 
@@ -124,11 +116,12 @@ export function renderInventory() {
 
     const batches = records.map(record => ({
         record,
-        name: ingredientNames[record.ingredientId] ?? record.ingredientId,
-        status: getExpiryStatus(record.expiryDate, thresholdDays, today),
+        name: ingredientLabel(record.ingredientId, catalog),
+        status: getBatchStatus(record, thresholdDays, today),
     }));
 
     totalCount.textContent = batches.length;
+    clearDepleted.disabled = !batches.some(batch => batch.status === "depleted");
     expiringCount.textContent = batches.filter(batch => batch.status === "expiring").length;
     expiredCount.textContent = batches.filter(batch => batch.status === "expired").length;
 
@@ -158,7 +151,7 @@ export function renderInventory() {
     for (const { record, name, status } of visibleBatches) {
         const item = document.createElement("li");
         item.dataset.id = record.id;
-        const unit = unitNames[record.unit] ?? record.unit;
+        const unit = unitLabel(record.unit, catalog);
 
         const summary = document.createElement("div");
         const title = document.createElement("strong");
@@ -177,7 +170,7 @@ export function renderInventory() {
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.className = "edit-button";
-        editButton.textContent = "编辑";
+        editButton.textContent = status === "depleted" ? "编辑补货" : "编辑";
         editButton.setAttribute("aria-label", `编辑${name}，${record.expiryDate}到期的批次`);
         editButton.addEventListener("click", () => startEditing(record.id));
 
@@ -231,55 +224,20 @@ form.addEventListener("submit", (event) => {
         return;
     }
 
-    const ingredientId = ingredientInput.value;
-    const quantity = quantityInput.valueAsNumber;
-    const expiryDate = expiryInput.value;
-
-    if (!ingredientId ||
-        !Number.isFinite(quantity) ||
-        quantity < 0 ||
-        !expiryDate) {
-        message.textContent = "请填写食材、有效日期和非负数量。";
-        return;
-    }
-
     const isEditing = editingId !== null;
-
     try {
-        // Validate the date using the shared expiry module.
-        getExpiryStatus(expiryDate, loadThreshold());
-
-        // Read the latest inventory before saving.
         const records = loadInventory();
-
-        if (isEditing) {
-            const index = records.findIndex(
-                record => record.id === editingId,
-            );
-
-            if (index === -1) {
-                message.textContent = "该记录已被删除，请取消编辑。";
-                return;
-            }
-
-            // Keep the existing ID, unit, and other fields.
-            records[index] = {
-                ...records[index],
-                ingredientId,
-                quantity,
-                expiryDate,
-            };
-        } else {
-            records.push({
-                id: crypto.randomUUID(),
-                ingredientId,
-                quantity,
-                unit: "pcs",
-                expiryDate,
-            });
-        }
-
-        saveInventory(records);
+        const current = records.find(record => record.id === editingId);
+        const ingredientId = current && ingredientInput.value === ingredientLabel(current.ingredientId, catalog)
+            ? current.ingredientId
+            : resolveIngredient(ingredientInput.value, catalog, records.map(record => record.ingredientId));
+        const next = saveBatch(records, {
+            ingredientId,
+            quantity: quantityInput.valueAsNumber,
+            unit: unitInput.value,
+            expiryDate: expiryInput.value,
+        }, editingId);
+        saveInventory(next);
     } catch (error) {
         message.textContent = `保存失败：${error.message}`;
         return;
@@ -332,10 +290,30 @@ thresholdForm.addEventListener("submit", (event) => {
     refreshInventory();
 });
 
-try {
-    thresholdInput.value = loadThreshold();
-} catch (error) {
-    thresholdMessage.textContent = `无法读取临期设置：${error.message}`;
-}
+ingredientInput.addEventListener("change", () => {
+    const id = resolveIngredient(ingredientInput.value, catalog);
+    const preset = catalog.ingredients.find(ingredient => ingredient.id === id);
+    const existing = loadInventory().find(batch => batch.ingredientId === id);
+    const defaultUnit = preset?.unit ?? existing?.unit;
+    if (defaultUnit && Object.hasOwn(catalog.units, defaultUnit)) unitInput.value = defaultUnit;
+});
 
-refreshInventory();
+clearDepleted.addEventListener("click", () => {
+    if (!confirm("确定清理所有已耗尽批次吗？")) return;
+    try {
+        const next = removeDepleted(loadInventory());
+        saveInventory(next);
+        if (editingId !== null && !next.some(record => record.id === editingId)) resetForm();
+        renderInventory();
+        message.textContent = "已清理耗尽记录。";
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+export function initInventory(config) {
+    catalog = config;
+    resetForm();
+    thresholdInput.value = loadThreshold();
+    refreshInventory();
+}

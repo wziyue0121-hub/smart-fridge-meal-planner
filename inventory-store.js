@@ -1,12 +1,26 @@
-const STORAGE_KEY = "smart-fridge.inventory";
+import { isValidDate } from './expiry.js';
 
-// Read saved batches from this browser.
-export function loadInventory() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved === null ? [] : JSON.parse(saved);
+export const inventoryKey = 'smart-fridge.inventory';
+
+export function readStoredArray(key, storage = localStorage) {
+  const saved = storage.getItem(key);
+  try {
+    const records = JSON.parse(saved);
+    return Array.isArray(records) ? records : [];
+  } catch {
+    return [];
+  }
 }
 
-// Save the full inventory as JSON.
-export function saveInventory(records) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+export function loadInventory(storage = localStorage) {
+  return readStoredArray(inventoryKey, storage).filter(record =>
+    record && typeof record.id === 'string' && record.id &&
+    typeof record.ingredientId === 'string' && record.ingredientId.trim() &&
+    typeof record.unit === 'string' && record.unit.trim() &&
+    Number.isFinite(record.quantity) && record.quantity >= 0 &&
+    isValidDate(record.expiryDate));
+}
+
+export function saveInventory(records, storage = localStorage) {
+  storage.setItem(inventoryKey, JSON.stringify(records));
 }

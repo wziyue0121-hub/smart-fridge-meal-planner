@@ -34,6 +34,15 @@ export function localToday(date = new Date()) {
     .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0')).join('-');
 }
 
+export function isValidDate(value) {
+  try {
+    dayNumber(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // A batch expiring today is still usable.
 export function getExpiryStatus(expiryDate, thresholdDays = defaultThreshold, today = localToday()) {
   validateThreshold(thresholdDays);
@@ -41,15 +50,29 @@ export function getExpiryStatus(expiryDate, thresholdDays = defaultThreshold, to
   return remaining < 0 ? 'expired' : remaining <= thresholdDays ? 'expiring' : 'normal';
 }
 
+export function getBatchStatus(record, thresholdDays = defaultThreshold, today = localToday()) {
+  return record.quantity === 0 ? 'depleted' : getExpiryStatus(record.expiryDate, thresholdDays, today);
+}
+
+export function isUsableBatch(record, today = localToday()) {
+  return Number.isFinite(record.quantity) && record.quantity > 0
+    && getBatchStatus(record, 0, today) !== 'expired';
+}
+
+// Normalize floating-point residue from fractional stock quantities.
+export function normalizeQuantity(value) {
+  return Number(value.toPrecision(15));
+}
+
 // Combine usable batches by ingredient and unit.
 export function getUsableStock(records, today = localToday()) {
   const totals = new Map();
-  for (const { ingredientId, unit, quantity, expiryDate } of records) {
-    if (!Number.isFinite(quantity) || quantity <= 0 ||
-        getExpiryStatus(expiryDate, 0, today) === 'expired') continue;
+  for (const record of records) {
+    if (!isUsableBatch(record, today)) continue;
+    const { ingredientId, unit, quantity } = record;
     const key = JSON.stringify([ingredientId, unit]);
     const previous = totals.get(key)?.quantity ?? 0;
-    totals.set(key, { ingredientId, unit, quantity: previous + quantity });
+    totals.set(key, { ingredientId, unit, quantity: normalizeQuantity(previous + quantity) });
   }
   return [...totals.values()];
 }
