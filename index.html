@@ -104,8 +104,14 @@
                     <!-- The same form is used to add or edit a batch. -->
                     <form id="add-ingredient-form">
                         <label for="ingredient">食材</label>
-                        <input id="ingredient" name="ingredientId" list="ingredient-options"
-                            maxlength="60" placeholder="选择常见食材或输入名称" required>
+                        <div class="ingredient-picker">
+                            <input id="ingredient" name="ingredientId" autocomplete="off" role="combobox"
+                                aria-controls="ingredient-menu" aria-expanded="false" aria-autocomplete="list"
+                                maxlength="60" placeholder="选择常见食材或输入名称" required>
+                            <button type="button" id="ingredient-toggle" aria-label="显示全部食材"
+                                aria-controls="ingredient-menu" aria-expanded="false">▾</button>
+                            <div id="ingredient-menu" role="listbox" aria-label="食材选项" hidden></div>
+                        </div>
                         <datalist id="ingredient-options"></datalist>
                         <div class="form-row-2">
                             <div>

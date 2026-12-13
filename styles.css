@@ -325,6 +325,25 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 
 /* Forms */
+.ingredient-picker { position: relative; min-width: 0; }
+#ingredient { padding-right: 46px; }
+#ingredient-toggle {
+    position: absolute; right: 0; top: 0; width: 44px; height: 100%;
+    padding: 0; background: transparent; color: var(--brand); font-size: 20px;
+}
+#ingredient-menu {
+    position: absolute; inset: calc(100% + 5px) 0 auto; z-index: 10;
+    max-height: min(36vh, 260px); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--surface); padding: 5px; border: 1px solid var(--brand-tint);
+    border-radius: 15px; box-shadow: 0 8px 25px #162f2526;
+}
+#ingredient-menu [role=option] {
+    cursor: pointer; padding: 10px 12px; min-height: 44px;
+    border-radius: 10px; overflow-wrap: anywhere;
+}
+#ingredient-menu [role=option]:hover, #ingredient-menu [aria-selected=true] {
+    background: var(--brand-tint); color: var(--brand-dark);
+}
 #add-ingredient-form { display: grid; gap: 8px; margin-top: 14px; }
 #add-ingredient-form label { display: block; margin-bottom: 4px; }
 .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

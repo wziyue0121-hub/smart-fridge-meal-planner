@@ -23,6 +23,78 @@ const safe = (action, status = 'feature-status') => async event => {
   }
 };
 
+function initIngredientPicker() {
+  const input = byId('ingredient');
+  const toggle = byId('ingredient-toggle');
+  const menu = byId('ingredient-menu');
+  const picker = input.parentElement;
+  let active = -1;
+  function close() {
+    active = -1;
+    menu.hidden = true;
+    input.removeAttribute('aria-activedescendant');
+    for (const el of [input, toggle]) el.setAttribute('aria-expanded', 'false');
+  }
+  function choose(label) {
+    input.value = label;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    close();
+    input.focus({preventScroll:true});
+  }
+  function open(query = '') {
+    close();
+    menu.replaceChildren();
+    for (const entry of byId('ingredient-options').options) {
+      if (!entry.value.toLowerCase().includes(query.trim().toLowerCase())) continue;
+      const option = document.createElement('div');
+      option.id = 'food-option-' + menu.childElementCount;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.textContent = entry.value;
+      option.onclick = () => choose(entry.value);
+      menu.append(option);
+    }
+    if (!menu.childElementCount) return;
+    menu.hidden = false;
+    menu.scrollTop = 0;
+    for (const el of [input, toggle]) el.setAttribute('aria-expanded', 'true');
+  }
+  toggle.onclick = () => {
+    if (!menu.hidden) return close();
+    input.focus({preventScroll:true});
+    open();
+  };
+  input.onclick = () => open();
+  input.oninput = () => open(input.value);
+  input.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') return close();
+    if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      return choose(menu.children[active].textContent);
+    }
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    if (menu.hidden) open();
+    const size = menu.childElementCount;
+    if (!size) return;
+    menu.children[active]?.setAttribute('aria-selected', 'false');
+    active = event.key === 'ArrowDown' ? (active + 1) % size : active <= 0 ? size - 1 : active - 1;
+    const current = menu.children[active];
+    current.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', current.id);
+    current.scrollIntoView({block:'nearest'});
+  };
+  menu.onmousedown = event => event.preventDefault();
+  picker.onfocusout = event => {
+    if (!picker.contains(event.relatedTarget)) close();
+  };
+  document.addEventListener('pointerdown', event => {
+    if (!picker.contains(event.target)) close();
+  });
+  input.form.addEventListener('reset', close);
+}
+
 async function start() {
   const [catalog, presets] = await Promise.all([loadCatalog(), loadRecipes()]);
   const name = id => ingredientLabel(id, catalog);
@@ -49,7 +121,7 @@ async function start() {
 
   function updateSuggestions() {
     const labels = new Set([...catalog.ingredients.map(item => item.name), ...knownIngredientIds().map(name)]);
-    byId('ingredient-options').replaceChildren(...Array.from(labels, label => new Option(label)));
+    byId('ingredient-options').replaceChildren(...Array.from(labels, label => new Option(label, label)));
   }
 
   const selectedIds = () => new Set([...choices.querySelectorAll('input:checked')].map(input => input.value));
@@ -413,6 +485,7 @@ async function start() {
   renderChoices();
   showShopping();
   initInventory(catalog);
+  initIngredientPicker();
 }
 
 safe(start, 'demo-status')();
