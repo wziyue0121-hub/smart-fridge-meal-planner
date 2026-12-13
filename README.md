@@ -24,7 +24,7 @@ npm.cmd test
 
 ## 验收与复现
 
-- [测试与验收记录](TEST_REPORT.md)列出白盒分支、黑盒操作、原始需求与未完成的真人测试。[影响评估](ETHICS_AND_LEGAL.md)说明本地存储、AI 插图及来源登记。
+- [测试与验收记录](TEST_REPORT.md)列出白盒分支、黑盒操作、原始需求与真人测试。[影响评估](ETHICS_AND_LEGAL.md)说明本地存储、AI 插图及来源登记。
 - 在项目根目录运行 `npm.cmd test` 和 `npm.cmd run test:coverage`。本次覆盖率使用 Node 26.13.1。浏览器测试需要另备 Edge 和 Playwright，运行网页本身不需要它们。
 - 如果 Playwright 已装在独立工具目录，可在 PowerShell 将 `$env:NODE_PATH` 指向该目录下的 node_modules，再运行 `npm.cmd run test:browser`。测试自动启动本机 19893 端口并关闭服务，使用独立浏览器环境。修改源码后先执行 `npm.cmd run build`。
 - 菜谱依次按临期食材种类多、缺料种类少、菜谱 ID 升序排列。购物清单只在主动生成时重算，已购入库会移除对应行。库存改变后请根据提示复核，不要直接按旧数量采购。
