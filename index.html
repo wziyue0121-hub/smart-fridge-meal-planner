@@ -15,7 +15,7 @@
         <div class="account-card">
             <span class="brand">Smart Fridge</span>
             <h1 id="account-heading">登录 Smart Fridge</h1>
-            <p>登录后可在不同设备查看自己的库存和清单。</p>
+            <p id="account-description">登录后可在不同设备查看自己的库存和清单。</p>
             <form id="account-form">
                 <label for="login-username">用户名</label>
                 <input id="login-username" name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="字母、数字或下划线">
@@ -229,7 +229,7 @@
                     <section>
                         <h3>1. 数据保存与共享设备</h3>
                         <p>登录版会把库存、临期设置、自定义菜谱和购物清单保存在项目服务器，并按账号隔离。密码以加盐哈希保存。共用设备使用完请退出登录。“清空数据”会清除这个账号的四类应用数据，保留账号本身。</p>
-                        <p>双击文件打开的离线模式会把数据保存在当前浏览器。两种模式的数据各自保存。复制到系统剪贴板的内容需另行清理。</p>
+                        <p>双击文件打开的离线模式使用独立的本机账号，在此浏览器中加密保存。忘记离线密码将无法解锁库存，两种模式的数据各自保存。复制到系统剪贴板的内容需另行清理。</p>
                     </section>
                     <section>
                         <h3>2. 日期提醒与推荐依据</h3>
@@ -257,20 +257,15 @@
     <script>
         const entry = document.createElement('script');
         if (location.protocol === 'file:') {
-            document.getElementById('fridge-app').hidden = false;
             entry.src = './offline.js';
         } else {
             entry.type = 'module';
             entry.src = './account.js';
         }
         entry.onerror = () => {
-            if (location.protocol === 'file:') {
-                document.getElementById('demo-status').textContent = '启动失败，请确认项目文件夹完整。';
-            } else {
-                document.getElementById('account-panel').hidden = false;
-                document.getElementById('account-form').hidden = true;
-                document.getElementById('account-message').textContent = '启动失败，请确认项目文件夹完整。';
-            }
+            document.getElementById('account-panel').hidden = false;
+            document.getElementById('account-form').hidden = true;
+            document.getElementById('account-message').textContent = '启动失败，请确认项目文件夹完整。';
         };
         document.body.append(entry);
     </script>

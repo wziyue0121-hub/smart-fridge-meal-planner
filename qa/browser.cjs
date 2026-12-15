@@ -25,14 +25,22 @@ async function run(browser, url, width) {
     });
     assert.equal(registered.status(), 201);
   }
-  const synced = async () => {
-    if (!local) await p.waitForFunction(() => document.querySelector('#sync-status').textContent === '已同步');
+  const synced = () => p.waitForFunction(expected =>
+    document.querySelector('#sync-status').textContent === expected, local ? '已保存到此浏览器' : '已同步');
+  const unlock = async () => {
+    if (!local) return;
+    await p.locator('#account-panel').waitFor();
+    assert.equal(await p.locator('#fridge-app').isVisible(), false);
+    await p.fill('#login-username', 'offline_test');
+    await p.fill('#login-password', 'offline-test-2026');
+    await p.click('#login-submit');
   };
   const open = async () => {
     p = await ctx.newPage();
     p.setDefaultTimeout(4500);
     p.on('pageerror', e=>errors.push(e.message));
     await p.goto(url);
+    await unlock();
     await p.waitForSelector('#recipe-recommendations li');
   };
   const click = s=>p.locator(s).click();
@@ -165,9 +173,14 @@ async function run(browser, url, width) {
   await confirm('#clear-data',false);
   assert.equal(await text('#count-total'),'6');
   await confirm('#clear-data');
-  assert.deepEqual(await p.evaluate(()=>({...localStorage})),{unrelated:'keep'});
+  await synced();
+  const browserStorage = await p.evaluate(()=>({...localStorage}));
+  assert.equal(browserStorage.unrelated,'keep');
+  if (local) assert.equal(typeof browserStorage['smartFridge.offlineVault.v1'], 'string');
+  assert.deepEqual(Object.keys(browserStorage).filter(k => k !== 'smartFridge.offlineVault.v1'), ['unrelated']);
   await synced();
   await p.reload();
+  await unlock();
   await p.waitForSelector('#recipe-recommendations li');
   assert.equal(await text('#count-total'),'0');
   assert.equal(await p.inputValue('#threshold-days'),'3');
@@ -188,6 +201,7 @@ async function run(browser, url, width) {
   await click('#threshold-form button');
   await synced();
   await p.reload();
+  await unlock();
   await p.waitForSelector('#recipe-recommendations li');
   assert.equal(await p.inputValue('#threshold-days'),'3');
   assert.deepEqual(errors,[]);

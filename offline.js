@@ -5,6 +5,9 @@
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __esm = (fn, res) => function __init() {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  };
   var __commonJS = (cb, mod) => function __require() {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   };
@@ -24,6 +27,25 @@
     isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
     mod
   ));
+
+  // storage.js
+  function useAccountStorage(storage) {
+    accountStorage = storage;
+  }
+  function getStorage() {
+    return accountStorage ?? globalThis.localStorage;
+  }
+  var accountKeys, accountStorage;
+  var init_storage = __esm({
+    "storage.js"() {
+      accountKeys = [
+        "smart-fridge.inventory",
+        "smartFridge.expiryThresholdDays",
+        "smartFridge.customRecipes",
+        "smartFridge.shoppingList"
+      ];
+    }
+  });
 
   // ingredients.json
   var require_ingredients = __commonJS({
@@ -47,30 +69,6 @@
       };
     }
   });
-
-  // recipes.json
-  var require_recipes = __commonJS({
-    "recipes.json"(exports, module) {
-      module.exports = [
-        { id: "recipe-a", name: "番茄炒蛋", ingredients: [{ ingredientId: "egg", unit: "pcs", quantity: 3 }, { ingredientId: "tomato", unit: "pcs", quantity: 1 }] },
-        { id: "recipe-b", name: "蒸蛋", ingredients: [{ ingredientId: "egg", unit: "pcs", quantity: 3 }] },
-        { id: "recipe-c", name: "西兰花炒鸡胸肉", ingredients: [{ ingredientId: "broccoli", unit: "g", quantity: 180 }, { ingredientId: "chicken", unit: "g", quantity: 200 }] },
-        { id: "recipe-d", name: "胡萝卜炒肉", ingredients: [{ ingredientId: "carrot", unit: "g", quantity: 150 }, { ingredientId: "pork", unit: "g", quantity: 200 }] },
-        { id: "recipe-e", name: "番茄豆腐汤", ingredients: [{ ingredientId: "tomato", unit: "pcs", quantity: 2 }, { ingredientId: "tofu", unit: "g", quantity: 200 }] },
-        { id: "recipe-f", name: "牛奶土豆泥", ingredients: [{ ingredientId: "potato", unit: "g", quantity: 250 }, { ingredientId: "milk", unit: "ml", quantity: 60 }] },
-        { id: "recipe-g", name: "菠菜炒蛋", ingredients: [{ ingredientId: "spinach", unit: "g", quantity: 150 }, { ingredientId: "egg", unit: "pcs", quantity: 2 }] },
-        { id: "recipe-h", name: "胡萝卜蛋炒饭", ingredients: [{ ingredientId: "rice", unit: "g", quantity: 250 }, { ingredientId: "egg", unit: "pcs", quantity: 2 }, { ingredientId: "carrot", unit: "g", quantity: 80 }] },
-        { id: "recipe-i", name: "番茄鸡蛋面", ingredients: [{ ingredientId: "tomato", unit: "pcs", quantity: 2 }, { ingredientId: "egg", unit: "pcs", quantity: 1 }, { ingredientId: "noodles", unit: "bag", quantity: 1 }] },
-        { id: "recipe-j", name: "鸡肉土豆焖饭", ingredients: [{ ingredientId: "chicken", unit: "g", quantity: 180 }, { ingredientId: "potato", unit: "g", quantity: 120 }, { ingredientId: "rice", unit: "g", quantity: 200 }] }
-      ];
-    }
-  });
-
-  // storage.js
-  var accountStorage;
-  function getStorage() {
-    return accountStorage ?? globalThis.localStorage;
-  }
 
   // ingredients.js
   async function loadCatalog(url = new URL("./ingredients.json", document.baseURI)) {
@@ -96,10 +94,12 @@
   function unitLabel(unit, catalog2) {
     return Object.hasOwn(catalog2.units, unit) ? catalog2.units[unit] : unit;
   }
+  var init_ingredients = __esm({
+    "ingredients.js"() {
+    }
+  });
 
   // expiry.js
-  var thresholdKey = "smartFridge.expiryThresholdDays";
-  var defaultThreshold = 3;
   function validateThreshold(days) {
     if (!Number.isInteger(days) || days < 0 || days > 30)
       throw new RangeError("临期阈值必须是 0–30 的整数");
@@ -157,6 +157,14 @@
     }
     return [...totals.values()];
   }
+  var thresholdKey, defaultThreshold;
+  var init_expiry = __esm({
+    "expiry.js"() {
+      init_storage();
+      thresholdKey = "smartFridge.expiryThresholdDays";
+      defaultThreshold = 3;
+    }
+  });
 
   // inventory-records.js
   function saveBatch(records, fields, editingId2 = null, makeId = () => crypto.randomUUID()) {
@@ -188,6 +196,11 @@
       return { id: makeId(), ingredientId, quantity, unit, expiryDate: localToday(expiry) };
     });
   }
+  var init_inventory_records = __esm({
+    "inventory-records.js"() {
+      init_expiry();
+    }
+  });
 
   // delete-inventory.js
   async function deleteInventoryRecord(id, {
@@ -208,9 +221,12 @@
     await refreshInventory2();
     return { status: "deleted" };
   }
+  var init_delete_inventory = __esm({
+    "delete-inventory.js"() {
+    }
+  });
 
   // inventory-store.js
-  var inventoryKey = "smart-fridge.inventory";
   function readStoredArray(key, storage = getStorage()) {
     const saved = storage.getItem(key);
     try {
@@ -226,42 +242,16 @@
   function saveInventory(records, storage = getStorage()) {
     storage.setItem(inventoryKey, JSON.stringify(records));
   }
+  var inventoryKey;
+  var init_inventory_store = __esm({
+    "inventory-store.js"() {
+      init_storage();
+      init_expiry();
+      inventoryKey = "smart-fridge.inventory";
+    }
+  });
 
   // inventory.js
-  var form = document.querySelector("#add-ingredient-form");
-  var message = document.querySelector("#inventory-message");
-  var list = document.querySelector("#inventory-list");
-  var emptyMessage = document.querySelector("#empty-inventory");
-  var emptyTitle = document.querySelector("#empty-title");
-  var emptyDescription = document.querySelector("#empty-description");
-  var emptyAdd = document.querySelector("#empty-add");
-  var clearFilters = document.querySelector("#clear-filters");
-  var searchInput = document.querySelector("#inventory-search");
-  var statusFilter = document.querySelector("#inventory-filter");
-  var sortInput = document.querySelector("#inventory-sort");
-  var inventoryCount = document.querySelector("#inventory-count");
-  var totalCount = document.querySelector("#count-total");
-  var expiringCount = document.querySelector("#count-expiring");
-  var expiredCount = document.querySelector("#count-expired");
-  var thresholdForm = document.querySelector("#threshold-form");
-  var thresholdInput = document.querySelector("#threshold-days");
-  var thresholdMessage = document.querySelector("#threshold-message");
-  var formTitle = document.querySelector("#form-title");
-  var saveButton = document.querySelector("#save-ingredient");
-  var cancelButton = document.querySelector("#cancel-edit");
-  var ingredientInput = form.elements.namedItem("ingredientId");
-  var quantityInput = form.elements.namedItem("quantity");
-  var expiryInput = form.elements.namedItem("expiryDate");
-  var unitInput = form.elements.namedItem("unit");
-  var clearDepleted = document.querySelector("#clear-depleted");
-  var catalog;
-  var statusNames = {
-    normal: "正常",
-    expiring: "临期",
-    expired: "已过期",
-    depleted: "已耗尽"
-  };
-  var editingId = null;
   function resetForm() {
     editingId = null;
     form.reset();
@@ -392,35 +382,6 @@
       message.textContent = `数据已保存，但列表刷新失败：${error.message}`;
     }
   }
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!form.reportValidity()) {
-      return;
-    }
-    const isEditing = editingId !== null;
-    try {
-      const records = loadInventory();
-      const current = records.find((record) => record.id === editingId);
-      const ingredientId = current && ingredientInput.value === ingredientLabel(current.ingredientId, catalog) ? current.ingredientId : resolveIngredient(ingredientInput.value, catalog, records.map((record) => record.ingredientId));
-      const next = saveBatch(records, {
-        ingredientId,
-        quantity: quantityInput.valueAsNumber,
-        unit: unitInput.value,
-        expiryDate: expiryInput.value
-      }, editingId);
-      saveInventory(next);
-    } catch (error) {
-      message.textContent = `保存失败：${error.message}`;
-      return;
-    }
-    resetForm();
-    message.textContent = isEditing ? "修改已保存。" : "食材已新增。";
-    refreshAfterSave();
-  });
-  cancelButton.addEventListener("click", () => {
-    resetForm();
-    message.textContent = "已取消编辑。";
-  });
   function refreshInventory() {
     try {
       renderInventory();
@@ -428,51 +389,141 @@
       message.textContent = `库存读取失败：${error.message}`;
     }
   }
-  searchInput.addEventListener("input", refreshInventory);
-  statusFilter.addEventListener("change", refreshInventory);
-  sortInput.addEventListener("change", refreshInventory);
-  clearFilters.addEventListener("click", () => {
-    searchInput.value = "";
-    statusFilter.value = "all";
-    refreshInventory();
-    searchInput.focus();
-  });
-  thresholdForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    try {
-      saveThreshold(thresholdInput.valueAsNumber);
-      thresholdMessage.textContent = "临期天数已保存。";
-    } catch (error) {
-      thresholdMessage.textContent = `保存失败：${error.message}`;
-      return;
-    }
-    refreshInventory();
-  });
-  ingredientInput.addEventListener("change", () => {
-    const id = resolveIngredient(ingredientInput.value, catalog);
-    const preset = catalog.ingredients.find((ingredient) => ingredient.id === id);
-    const existing = loadInventory().find((batch) => batch.ingredientId === id);
-    const defaultUnit = preset?.unit ?? existing?.unit;
-    if (defaultUnit && Object.hasOwn(catalog.units, defaultUnit)) unitInput.value = defaultUnit;
-  });
-  clearDepleted.addEventListener("click", () => {
-    if (!confirm("确定清理所有已耗尽批次吗？")) return;
-    try {
-      const next = removeDepleted(loadInventory());
-      saveInventory(next);
-      if (editingId !== null && !next.some((record) => record.id === editingId)) resetForm();
-      renderInventory();
-      message.textContent = "已清理耗尽记录。";
-    } catch (error) {
-      message.textContent = error.message;
-    }
-  });
   function initInventory(config) {
     catalog = config;
     resetForm();
     thresholdInput.value = loadThreshold();
     refreshInventory();
   }
+  var form, message, list, emptyMessage, emptyTitle, emptyDescription, emptyAdd, clearFilters, searchInput, statusFilter, sortInput, inventoryCount, totalCount, expiringCount, expiredCount, thresholdForm, thresholdInput, thresholdMessage, formTitle, saveButton, cancelButton, ingredientInput, quantityInput, expiryInput, unitInput, clearDepleted, catalog, statusNames, editingId;
+  var init_inventory = __esm({
+    "inventory.js"() {
+      init_ingredients();
+      init_inventory_records();
+      init_delete_inventory();
+      init_inventory_store();
+      init_expiry();
+      form = document.querySelector("#add-ingredient-form");
+      message = document.querySelector("#inventory-message");
+      list = document.querySelector("#inventory-list");
+      emptyMessage = document.querySelector("#empty-inventory");
+      emptyTitle = document.querySelector("#empty-title");
+      emptyDescription = document.querySelector("#empty-description");
+      emptyAdd = document.querySelector("#empty-add");
+      clearFilters = document.querySelector("#clear-filters");
+      searchInput = document.querySelector("#inventory-search");
+      statusFilter = document.querySelector("#inventory-filter");
+      sortInput = document.querySelector("#inventory-sort");
+      inventoryCount = document.querySelector("#inventory-count");
+      totalCount = document.querySelector("#count-total");
+      expiringCount = document.querySelector("#count-expiring");
+      expiredCount = document.querySelector("#count-expired");
+      thresholdForm = document.querySelector("#threshold-form");
+      thresholdInput = document.querySelector("#threshold-days");
+      thresholdMessage = document.querySelector("#threshold-message");
+      formTitle = document.querySelector("#form-title");
+      saveButton = document.querySelector("#save-ingredient");
+      cancelButton = document.querySelector("#cancel-edit");
+      ingredientInput = form.elements.namedItem("ingredientId");
+      quantityInput = form.elements.namedItem("quantity");
+      expiryInput = form.elements.namedItem("expiryDate");
+      unitInput = form.elements.namedItem("unit");
+      clearDepleted = document.querySelector("#clear-depleted");
+      statusNames = {
+        normal: "正常",
+        expiring: "临期",
+        expired: "已过期",
+        depleted: "已耗尽"
+      };
+      editingId = null;
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) {
+          return;
+        }
+        const isEditing = editingId !== null;
+        try {
+          const records = loadInventory();
+          const current = records.find((record) => record.id === editingId);
+          const ingredientId = current && ingredientInput.value === ingredientLabel(current.ingredientId, catalog) ? current.ingredientId : resolveIngredient(ingredientInput.value, catalog, records.map((record) => record.ingredientId));
+          const next = saveBatch(records, {
+            ingredientId,
+            quantity: quantityInput.valueAsNumber,
+            unit: unitInput.value,
+            expiryDate: expiryInput.value
+          }, editingId);
+          saveInventory(next);
+        } catch (error) {
+          message.textContent = `保存失败：${error.message}`;
+          return;
+        }
+        resetForm();
+        message.textContent = isEditing ? "修改已保存。" : "食材已新增。";
+        refreshAfterSave();
+      });
+      cancelButton.addEventListener("click", () => {
+        resetForm();
+        message.textContent = "已取消编辑。";
+      });
+      searchInput.addEventListener("input", refreshInventory);
+      statusFilter.addEventListener("change", refreshInventory);
+      sortInput.addEventListener("change", refreshInventory);
+      clearFilters.addEventListener("click", () => {
+        searchInput.value = "";
+        statusFilter.value = "all";
+        refreshInventory();
+        searchInput.focus();
+      });
+      thresholdForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        try {
+          saveThreshold(thresholdInput.valueAsNumber);
+          thresholdMessage.textContent = "临期天数已保存。";
+        } catch (error) {
+          thresholdMessage.textContent = `保存失败：${error.message}`;
+          return;
+        }
+        refreshInventory();
+      });
+      ingredientInput.addEventListener("change", () => {
+        const id = resolveIngredient(ingredientInput.value, catalog);
+        const preset = catalog.ingredients.find((ingredient) => ingredient.id === id);
+        const existing = loadInventory().find((batch) => batch.ingredientId === id);
+        const defaultUnit = preset?.unit ?? existing?.unit;
+        if (defaultUnit && Object.hasOwn(catalog.units, defaultUnit)) unitInput.value = defaultUnit;
+      });
+      clearDepleted.addEventListener("click", () => {
+        if (!confirm("确定清理所有已耗尽批次吗？")) return;
+        try {
+          const next = removeDepleted(loadInventory());
+          saveInventory(next);
+          if (editingId !== null && !next.some((record) => record.id === editingId)) resetForm();
+          renderInventory();
+          message.textContent = "已清理耗尽记录。";
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      });
+    }
+  });
+
+  // recipes.json
+  var require_recipes = __commonJS({
+    "recipes.json"(exports, module) {
+      module.exports = [
+        { id: "recipe-a", name: "番茄炒蛋", ingredients: [{ ingredientId: "egg", unit: "pcs", quantity: 3 }, { ingredientId: "tomato", unit: "pcs", quantity: 1 }] },
+        { id: "recipe-b", name: "蒸蛋", ingredients: [{ ingredientId: "egg", unit: "pcs", quantity: 3 }] },
+        { id: "recipe-c", name: "西兰花炒鸡胸肉", ingredients: [{ ingredientId: "broccoli", unit: "g", quantity: 180 }, { ingredientId: "chicken", unit: "g", quantity: 200 }] },
+        { id: "recipe-d", name: "胡萝卜炒肉", ingredients: [{ ingredientId: "carrot", unit: "g", quantity: 150 }, { ingredientId: "pork", unit: "g", quantity: 200 }] },
+        { id: "recipe-e", name: "番茄豆腐汤", ingredients: [{ ingredientId: "tomato", unit: "pcs", quantity: 2 }, { ingredientId: "tofu", unit: "g", quantity: 200 }] },
+        { id: "recipe-f", name: "牛奶土豆泥", ingredients: [{ ingredientId: "potato", unit: "g", quantity: 250 }, { ingredientId: "milk", unit: "ml", quantity: 60 }] },
+        { id: "recipe-g", name: "菠菜炒蛋", ingredients: [{ ingredientId: "spinach", unit: "g", quantity: 150 }, { ingredientId: "egg", unit: "pcs", quantity: 2 }] },
+        { id: "recipe-h", name: "胡萝卜蛋炒饭", ingredients: [{ ingredientId: "rice", unit: "g", quantity: 250 }, { ingredientId: "egg", unit: "pcs", quantity: 2 }, { ingredientId: "carrot", unit: "g", quantity: 80 }] },
+        { id: "recipe-i", name: "番茄鸡蛋面", ingredients: [{ ingredientId: "tomato", unit: "pcs", quantity: 2 }, { ingredientId: "egg", unit: "pcs", quantity: 1 }, { ingredientId: "noodles", unit: "bag", quantity: 1 }] },
+        { id: "recipe-j", name: "鸡肉土豆焖饭", ingredients: [{ ingredientId: "chicken", unit: "g", quantity: 180 }, { ingredientId: "potato", unit: "g", quantity: 120 }, { ingredientId: "rice", unit: "g", quantity: 200 }] }
+      ];
+    }
+  });
 
   // recommendation.js
   async function loadRecipes(url = new URL("./recipes.json", document.baseURI)) {
@@ -510,9 +561,13 @@
   function filterRecommendations(ranked, readyOnly) {
     return readyOnly ? ranked.filter((row) => row.missingCount === 0 && !row.unitMismatch) : ranked;
   }
+  var init_recommendation = __esm({
+    "recommendation.js"() {
+      init_expiry();
+    }
+  });
 
   // stock-check.js
-  var shoppingKey = "smartFridge.shoppingList";
   function checkStock(recipes, stock) {
     if (!recipes.length) throw new Error("请至少选择一道菜。");
     const demands = /* @__PURE__ */ new Map();
@@ -567,9 +622,17 @@
   function formatShoppingList(items, ingredientName, unitName) {
     return items.map((row) => ingredientName(row.ingredientId) + "：" + row.shortage + " " + unitName(row.unit)).join("\n");
   }
+  var shoppingKey;
+  var init_stock_check = __esm({
+    "stock-check.js"() {
+      init_storage();
+      init_expiry();
+      init_inventory_store();
+      shoppingKey = "smartFridge.shoppingList";
+    }
+  });
 
   // custom-recipes.js
-  var customRecipeKey = "smartFridge.customRecipes";
   function validIngredient(item) {
     return item && typeof item.ingredientId === "string" && item.ingredientId.trim() && typeof item.unit === "string" && item.unit.trim() && Number.isFinite(item.quantity) && item.quantity > 0;
   }
@@ -596,6 +659,15 @@
     storage.setItem(customRecipeKey, JSON.stringify(next));
     return true;
   }
+  var customRecipeKey;
+  var init_custom_recipes = __esm({
+    "custom-recipes.js"() {
+      init_storage();
+      init_inventory_store();
+      init_ingredients();
+      customRecipeKey = "smartFridge.customRecipes";
+    }
+  });
 
   // quick-actions.js
   function deductForMeal(recipes, records, today = localToday()) {
@@ -643,22 +715,17 @@
     storage.setItem(shoppingKey, JSON.stringify(tagged.filter((row) => !chosen.has(key(row)))));
     return purchased.length;
   }
+  var init_quick_actions = __esm({
+    "quick-actions.js"() {
+      init_storage();
+      init_expiry();
+      init_stock_check();
+      init_inventory_store();
+    }
+  });
 
   // app.js
-  var byId = (id) => document.getElementById(id);
-  var setStatus = (id, text) => {
-    byId(id).textContent = text;
-  };
-  var listItem = (text) => Object.assign(document.createElement("li"), { textContent: text });
-  var safe = (action, status = "feature-status") => async (event) => {
-    event?.preventDefault();
-    setStatus(status, "");
-    try {
-      await action();
-    } catch (error) {
-      setStatus(status, error.message);
-    }
-  };
+  var app_exports = {};
   function initIngredientPicker() {
     const input = byId("ingredient");
     const toggle = byId("ingredient-toggle");
@@ -1111,5 +1178,239 @@
     initInventory(catalog2);
     initIngredientPicker();
   }
-  safe(start, "demo-status")();
+  var byId, setStatus, listItem, safe;
+  var init_app = __esm({
+    "app.js"() {
+      init_storage();
+      init_inventory();
+      init_inventory_store();
+      init_inventory_records();
+      init_ingredients();
+      init_expiry();
+      init_recommendation();
+      init_stock_check();
+      init_custom_recipes();
+      init_quick_actions();
+      byId = (id) => document.getElementById(id);
+      setStatus = (id, text) => {
+        byId(id).textContent = text;
+      };
+      listItem = (text) => Object.assign(document.createElement("li"), { textContent: text });
+      safe = (action, status = "feature-status") => async (event) => {
+        event?.preventDefault();
+        setStatus(status, "");
+        try {
+          await action();
+        } catch (error) {
+          setStatus(status, error.message);
+        }
+      };
+      safe(start, "demo-status")();
+    }
+  });
+
+  // offline-entry.js
+  init_storage();
+
+  // offline-vault.js
+  init_storage();
+  var vaultKey = "smartFridge.offlineVault.v1";
+  var encoder = new TextEncoder();
+  var decoder = new TextDecoder();
+  function encode(bytes) {
+    let value = "";
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      value += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    }
+    return btoa(value);
+  }
+  function decode(text) {
+    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+  }
+  async function deriveKey(password, salt) {
+    const secret = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", salt, iterations: 6e5 },
+      secret,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+  function cipherOptions(username, iv) {
+    return { name: "AES-GCM", iv, additionalData: encoder.encode("Smart Fridge v1:" + username) };
+  }
+  async function createVault(username, password, state) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const vault = { username, salt: encode(salt) };
+    const key = await deriveKey(password, salt);
+    return { key, vault, saved: await sealVault(vault, key, state) };
+  }
+  async function sealVault(vault, key, state) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cleartext = encoder.encode(JSON.stringify(state));
+    const ciphertext = await crypto.subtle.encrypt(cipherOptions(vault.username, iv), key, cleartext);
+    return JSON.stringify({ ...vault, iv: encode(iv), ciphertext: encode(new Uint8Array(ciphertext)) });
+  }
+  async function unlockVault(saved, username, password) {
+    const vault = JSON.parse(saved);
+    if (username !== vault.username) throw new Error("用户名或密码不正确。");
+    const key = await deriveKey(password, decode(vault.salt));
+    let cleartext;
+    try {
+      cleartext = await crypto.subtle.decrypt(cipherOptions(username, decode(vault.iv)), key, decode(vault.ciphertext));
+    } catch {
+      throw new Error("用户名或密码不正确，或本机数据已损坏。");
+    }
+    const decoded = JSON.parse(decoder.decode(cleartext));
+    const state = accountKeys.flatMap((key2) => typeof decoded[key2] === "string" ? [[key2, decoded[key2]]] : []);
+    return { key, vault: { username, salt: vault.salt }, state };
+  }
+
+  // offline-entry.js
+  var byId2 = (id) => document.getElementById(id);
+  var panel = byId2("account-panel");
+  var form2 = byId2("account-form");
+  var message2 = byId2("account-message");
+  function openInventory({ key, vault, state, saved }) {
+    const status = byId2("sync-status");
+    const retry = byId2("sync-retry");
+    const data = new Map(state);
+    let dirty = false;
+    let pending;
+    let failed = false;
+    let locking = false;
+    function show(text, canRetry = false) {
+      status.textContent = text;
+      retry.hidden = !canRetry;
+    }
+    async function flush() {
+      if (pending) return pending;
+      if (failed || !dirty) return;
+      pending = (async () => {
+        while (dirty) {
+          dirty = false;
+          show("正在保存到此浏览器…");
+          try {
+            const next = await sealVault(vault, key, Object.fromEntries(data));
+            if (localStorage.getItem(vaultKey) !== saved) {
+              throw new Error("另一个页面已更新本机数据，请锁定后重新登录。");
+            }
+            localStorage.setItem(vaultKey, next);
+            saved = next;
+          } catch (error) {
+            dirty = failed = true;
+            show("尚未保存。" + error.message, true);
+            return;
+          }
+        }
+        show("已保存到此浏览器");
+      })().finally(() => {
+        pending = void 0;
+      });
+      return pending;
+    }
+    function change(name, value) {
+      if (!accountKeys.includes(name) || (data.get(name) ?? null) === value) return;
+      if (value === null) data.delete(name);
+      else data.set(name, value);
+      dirty = true;
+      queueMicrotask(flush);
+    }
+    useAccountStorage({
+      getItem: (name) => data.get(name) ?? null,
+      setItem: (name, value) => change(name, String(value)),
+      removeItem: (name) => change(name, null)
+    });
+    retry.textContent = "重试保存";
+    retry.onclick = () => {
+      failed = false;
+      void flush();
+    };
+    const lock = byId2("logout");
+    lock.textContent = "锁定";
+    lock.onclick = async () => {
+      if (locking) return;
+      locking = true;
+      byId2("fridge-app").inert = true;
+      await flush();
+      if (dirty && !window.confirm("有改动尚未保存。锁定后将放弃这些改动，是否继续？")) {
+        locking = false;
+        byId2("fridge-app").inert = false;
+        return;
+      }
+      dirty = false;
+      location.reload();
+    };
+    window.addEventListener("beforeunload", (event) => {
+      if (dirty || pending) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) location.reload();
+    });
+    byId2("sync-refresh").hidden = true;
+    byId2("account-name").textContent = vault.username;
+    byId2("account-toolbar").hidden = false;
+    byId2("storage-label").textContent = "Smart Fridge · Group 13 · 离线数据加密保存在此浏览器";
+    panel.hidden = true;
+    byId2("fridge-app").hidden = false;
+    show("已保存到此浏览器");
+    return Promise.resolve().then(() => (init_app(), app_exports));
+  }
+  function start2() {
+    panel.hidden = false;
+    byId2("toggle-register").hidden = true;
+    if (!globalThis.crypto?.subtle) throw new Error("当前浏览器无法加密本机数据，请用新版 Edge 或 Chrome 打开。");
+    const originalVault = localStorage.getItem(vaultKey);
+    const creating = originalVault === null;
+    byId2("account-heading").textContent = creating ? "创建离线账号" : "登录离线 Smart Fridge";
+    byId2("account-description").textContent = creating ? "设置一个本机账号，密码用于加密库存和清单。请记住密码，离线账号无法找回。" : "用本机账号和密码打开库存。无需联网。";
+    byId2("login-submit").textContent = creating ? "创建账号并进入" : "登录";
+    if (creating) byId2("login-password").autocomplete = "new-password";
+    form2.onsubmit = async (event) => {
+      event.preventDefault();
+      const username = byId2("login-username").value.trim().toLowerCase();
+      const passwordInput = byId2("login-password");
+      const submit = byId2("login-submit");
+      if (submit.disabled) return;
+      submit.disabled = true;
+      message2.textContent = creating ? "正在创建本机账号…" : "正在解锁本机数据…";
+      try {
+        if (!creating) {
+          const unlocked = await unlockVault(originalVault, username, passwordInput.value);
+          if (localStorage.getItem(vaultKey) !== originalVault) {
+            throw new Error("本机数据已更新，请重新打开此页面再登录。");
+          }
+          await openInventory({ ...unlocked, saved: originalVault });
+        } else {
+          const legacy = accountKeys.flatMap((name) => {
+            const value = localStorage.getItem(name);
+            return value === null ? [] : [[name, value]];
+          });
+          const created = await createVault(username, passwordInput.value, Object.fromEntries(legacy));
+          if (localStorage.getItem(vaultKey) !== null || legacy.some(([name, value]) => localStorage.getItem(name) !== value)) {
+            throw new Error("本机数据已更新，请重新打开此页面再设置账号。");
+          }
+          localStorage.setItem(vaultKey, created.saved);
+          for (const [name] of legacy) localStorage.removeItem(name);
+          await openInventory({ ...created, state: legacy });
+        }
+        passwordInput.value = "";
+      } catch (error) {
+        passwordInput.value = "";
+        message2.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
+  }
+  try {
+    start2();
+  } catch (error) {
+    form2.hidden = true;
+    message2.textContent = "无法打开离线账号。" + error.message;
+  }
 })();

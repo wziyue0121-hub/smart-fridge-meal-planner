@@ -1,6 +1,6 @@
 {
   "name": "smart-fridge-meal-planner",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,6 +11,6 @@
     "test": "node --test",
     "test:coverage": "node --experimental-test-coverage --test",
     "test:browser": "node qa/browser.cjs",
-    "build": "npx --yes esbuild@0.25.12 app.js --bundle --format=iife --define:OFFLINE_BUILD=true --define:import.meta.url=document.baseURI --charset=utf8 --outfile=offline.js"
+    "build": "npx --yes esbuild@0.25.12 offline-entry.js --bundle --format=iife --define:OFFLINE_BUILD=true --define:import.meta.url=document.baseURI --charset=utf8 --outfile=offline.js"
   }
 }

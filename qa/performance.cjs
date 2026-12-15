@@ -41,7 +41,10 @@ async function actions([n,m,k]) {
   return times;
 }
 (async()=>{
-  const b=await chromium.launch({channel:'msedge'});
+  const b=await chromium.launch(process.env.BROWSER_PATH
+    ? {executablePath:process.env.BROWSER_PATH}
+    : {channel:'msedge'});
+  const {unlockVault,vaultKey}=await import('../offline-vault.js');
   const output={edge:b.version(),node:process.version,cpu:os.cpus()[0].model,limits,groups:[]};
   const errors=[];
   try {
@@ -53,27 +56,39 @@ async function actions([n,m,k]) {
         const date=tomorrow.toLocaleDateString('sv-SE');
         const records=Array.from({length:n},(_,j)=>({id:String(j),ingredientId:j<2?'egg':'tomato',unit:'pcs',quantity:j===0?4:1,expiryDate:j===1?'2020-01-01':date}));
         const recipes=Array.from({length:m-10},(_,j)=>({id:'custom-'+j,name:'样例'+j,ingredients:[{ingredientId:'egg',unit:'pcs',quantity:3},{ingredientId:'tomato',unit:'pcs',quantity:1}]}));
-        async function open(){
+        async function open(seed){
           const p=await ctx.newPage();
           p.on('pageerror',e=>errors.push(e.message));
           p.on('crash',()=>errors.push('crash'));
           p.on('dialog',d=>d.accept());
           await p.goto(url);
-          const time=await p.evaluate(async()=>{
+          await p.waitForSelector('#account-panel');
+          if (seed) {
+            await p.evaluate(([r,c])=>{
+              localStorage.setItem('smart-fridge.inventory',JSON.stringify(r));
+              localStorage.setItem('smartFridge.customRecipes',JSON.stringify(c));
+            },seed);
+          }
+          await p.fill('#login-username','perf_test');
+          await p.fill('#login-password','perf-password-2026');
+          const start=performance.now();
+          await p.click('#login-submit');
+          await p.waitForSelector('#recipe-recommendations li');
+          await p.evaluate(async()=>{
             await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
             if(!document.querySelector('.hero-illustration img').naturalWidth || !document.querySelector('#recipe-recommendations li'))throw Error('load');
-            return performance.now();
           });
-          return [p,time];
+          return [p,performance.now()-start];
         }
-        const [blank,load]=await open();
-        await blank.evaluate(([r,c])=>{
-          localStorage.setItem('smart-fridge.inventory',JSON.stringify(r));
-          localStorage.setItem('smartFridge.customRecipes',JSON.stringify(c));
-        },[records,recipes]);await blank.close();
+        const [blank,load]=await open([records,recipes]);
+        await blank.close();
         const [p,restore]=await open();
         const values=await p.evaluate(actions,[n,m,k]);
-        const actual=await p.evaluate(()=>[JSON.parse(localStorage.getItem('smart-fridge.inventory')),JSON.parse(localStorage.getItem('smartFridge.customRecipes'))]);
+        await p.waitForFunction(()=>document.querySelector('#sync-status').textContent==='已保存到此浏览器');
+        const saved=await p.evaluate(key=>localStorage.getItem(key),vaultKey);
+        const {state}=await unlockVault(saved,'perf_test','perf-password-2026');
+        const data=new Map(state);
+        const actual=[JSON.parse(data.get('smart-fridge.inventory')),JSON.parse(data.get('smartFridge.customRecipes'))];
         if(JSON.stringify(actual)!==JSON.stringify([records,recipes])||errors.length)throw Error('integrity '+errors);
         samples.push({load,restore,...values});await ctx.close();
       }
