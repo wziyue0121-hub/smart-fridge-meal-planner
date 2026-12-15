@@ -1,3 +1,4 @@
+import { getStorage } from './storage.js';
 import { normalizeQuantity } from './expiry.js';
 import { readStoredArray } from './inventory-store.js';
 
@@ -29,18 +30,18 @@ export function checkStock(recipes, stock) {
   });
 }
 
-export function loadShoppingList(storage = localStorage) {
+export function loadShoppingList(storage = getStorage()) {
   return readStoredArray(shoppingKey, storage).filter(row => row
     && typeof row.ingredientId === 'string' && row.ingredientId.trim()
     && typeof row.unit === 'string' && row.unit.trim()
     && Number.isFinite(row.shortage) && row.shortage > 0);
 }
 
-export function clearShoppingList(storage = localStorage) {
+export function clearShoppingList(storage = getStorage()) {
   storage.removeItem(shoppingKey);
 }
 
-export function generateShoppingList(recipes, readStock, storage = localStorage) {
+export function generateShoppingList(recipes, readStock, storage = getStorage()) {
   const rows = checkStock(recipes, readStock());
   const items = rows.filter(row => row.shortage > 0);
   const status = rows.some(row => row.unitMismatch) ? 'unit-mismatch' : items.length ? 'saved' : 'covered';

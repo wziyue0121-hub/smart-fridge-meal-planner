@@ -1,3 +1,4 @@
+import { getStorage } from './storage.js';
 import { readStoredArray } from './inventory-store.js';
 import { resolveIngredient } from './ingredients.js';
 
@@ -9,7 +10,7 @@ function validIngredient(item) {
     && Number.isFinite(item.quantity) && item.quantity > 0;
 }
 
-export function loadCustomRecipes(storage = localStorage) {
+export function loadCustomRecipes(storage = getStorage()) {
   return readStoredArray(customRecipeKey, storage).filter(recipe =>
     recipe && typeof recipe.id === 'string' && recipe.id.startsWith('custom-')
     && typeof recipe.name === 'string' && recipe.name.trim()
@@ -17,7 +18,7 @@ export function loadCustomRecipes(storage = localStorage) {
     && recipe.ingredients.every(validIngredient));
 }
 
-export function addCustomRecipe(name, rows, catalog, existingIds, storage = localStorage,
+export function addCustomRecipe(name, rows, catalog, existingIds, storage = getStorage(),
   makeId = () => crypto.randomUUID()) {
   const ingredients = rows.map(row => ({
     ingredientId: resolveIngredient(row.ingredient, catalog, existingIds),
@@ -33,7 +34,7 @@ export function addCustomRecipe(name, rows, catalog, existingIds, storage = loca
   return recipe;
 }
 
-export function removeCustomRecipe(id, storage = localStorage) {
+export function removeCustomRecipe(id, storage = getStorage()) {
   const current = loadCustomRecipes(storage);
   const next = current.filter(recipe => recipe.id !== id);
   if (next.length === current.length) return false;

@@ -4,9 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Fridge · 库存管理</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <meta name="theme-color" content="#205744">
     <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+    <noscript>请启用 JavaScript 后打开 Smart Fridge。</noscript>
+    <section id="account-panel" class="account-panel" aria-labelledby="account-heading" hidden>
+        <div class="account-card">
+            <span class="brand">Smart Fridge</span>
+            <h1 id="account-heading">登录 Smart Fridge</h1>
+            <p>登录后可在不同设备查看自己的库存和清单。</p>
+            <form id="account-form">
+                <label for="login-username">用户名</label>
+                <input id="login-username" name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="字母、数字或下划线">
+                <label for="login-password">密码</label>
+                <input id="login-password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password" placeholder="至少 12 位">
+                <button id="login-submit" type="submit" class="primary-button">登录</button>
+                <button id="toggle-register" type="button" class="text-button">还没有账号？注册</button>
+            </form>
+            <p id="account-message" role="status"></p>
+            <button id="account-reload" class="secondary-button" type="button" hidden>重新加载</button>
+        </div>
+    </section>
+    <div id="fridge-app" hidden>
     <!-- Page navigation links to the main sections. -->
     <header class="site-header">
         <div class="shell header-inner">
@@ -20,6 +42,12 @@
     </header>
 
     <main id="top" class="shell">
+        <div id="account-toolbar" class="account-toolbar" hidden>
+            <div><strong id="account-name"></strong><span id="sync-status" role="status"></span></div>
+            <button id="sync-retry" type="button" class="secondary-button" hidden>重试同步</button>
+            <button id="sync-refresh" type="button" class="secondary-button">刷新数据</button>
+            <button id="logout" type="button" class="secondary-button">退出登录</button>
+        </div>
         <!-- The overview counts all batches, regardless of filters. -->
         <section class="overview" aria-labelledby="page-title">
             <div class="hero">
@@ -199,9 +227,9 @@
                 <h2 id="legal-title">隐私、伦理与知识产权声明</h2>
                 <div class="legal-sections">
                     <section>
-                        <h3>1. 本地数据与共享设备</h3>
-                        <p>库存、临期设置、自定义菜谱和购物清单保存在当前浏览器中。应用不会主动上传这些记录，也不使用追踪服务。不同浏览器、文件位置或打开方式可能无法共享数据。清除浏览器数据可能导致记录丢失。</p>
-                        <p>本应用没有账号隔离或应用层加密。共用设备上的其他人可能看到你的记录。使用后可点“清空数据”删除当前存储位置的四类应用记录。复制到剪贴板的内容需另行清理。</p>
+                        <h3>1. 数据保存与共享设备</h3>
+                        <p>登录版会把库存、临期设置、自定义菜谱和购物清单保存在项目服务器，并按账号隔离。密码以加盐哈希保存。共用设备使用完请退出登录。“清空数据”会清除这个账号的四类应用数据，保留账号本身。</p>
+                        <p>双击文件打开的离线模式会把数据保存在当前浏览器。两种模式的数据各自保存。复制到系统剪贴板的内容需另行清理。</p>
                     </section>
                     <section>
                         <h3>2. 日期提醒与推荐依据</h3>
@@ -221,20 +249,28 @@
 
     <footer class="site-footer">
         <div class="shell footer-inner">
-            <span>Smart Fridge · Group 13 · 数据仅存本地浏览器</span>
+            <span id="storage-label">Smart Fridge · Group 13 · 离线数据保存在本地</span>
             <button id="open-legal" class="text-button" type="button">隐私与合规声明</button>
         </div>
     </footer>
+    </div>
     <script>
         const entry = document.createElement('script');
         if (location.protocol === 'file:') {
+            document.getElementById('fridge-app').hidden = false;
             entry.src = './offline.js';
         } else {
             entry.type = 'module';
-            entry.src = './app.js';
+            entry.src = './account.js';
         }
         entry.onerror = () => {
-            document.getElementById('demo-status').textContent = '启动失败，请确认项目文件夹完整。';
+            if (location.protocol === 'file:') {
+                document.getElementById('demo-status').textContent = '启动失败，请确认项目文件夹完整。';
+            } else {
+                document.getElementById('account-panel').hidden = false;
+                document.getElementById('account-form').hidden = true;
+                document.getElementById('account-message').textContent = '启动失败，请确认项目文件夹完整。';
+            }
         };
         document.body.append(entry);
     </script>

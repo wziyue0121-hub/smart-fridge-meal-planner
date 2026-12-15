@@ -1,3 +1,4 @@
+import { getStorage } from './storage.js';
 import { initInventory, renderInventory, resetForm } from './inventory.js';
 import { inventoryKey, loadInventory, saveInventory } from './inventory-store.js';
 import { demoInventory } from './inventory-records.js';
@@ -460,10 +461,10 @@ async function start() {
   }, 'demo-status');
   byId('clear-data').onclick = safe(() => {
     if (!confirm('确定清空库存、购物清单、自定义菜谱与临期设置？')) return;
-    localStorage.removeItem(inventoryKey);
+    getStorage().removeItem(inventoryKey);
     clearShoppingList();
-    localStorage.removeItem(customRecipeKey);
-    localStorage.removeItem(thresholdKey);
+    getStorage().removeItem(customRecipeKey);
+    getStorage().removeItem(thresholdKey);
     resetView();
     setStatus('demo-status', '数据已清空。');
   }, 'demo-status');

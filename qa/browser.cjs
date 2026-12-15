@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const os = require('node:os');
+const { mkdtempSync, rmSync } = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 
@@ -13,10 +14,20 @@ async function run(browser, url, width) {
   const errors = [];
   const passed = id => console.log(local?'file':'http',width,id);
   ctx.on('request', r => {
-    if (new URL(r.url()).origin !== new URL(url).origin || r.method() !== 'GET') errors.push(r.url());
+    if (new URL(r.url()).origin !== new URL(url).origin || (r.method() !== 'GET' && !new URL(r.url()).pathname.startsWith('/api/'))) errors.push(r.url());
   });
   ctx.on('response', r => { if(r.status()>=400) errors.push(r.url()); });
   let p;
+  if (!local) {
+    const registered = await ctx.request.post(new URL('/api/register', url).href, {
+      headers: { 'X-Fridge-Request': '1' },
+      data: { username: 'browser_' + width, password: 'test-account-42' },
+    });
+    assert.equal(registered.status(), 201);
+  }
+  const synced = async () => {
+    if (!local) await p.waitForFunction(() => document.querySelector('#sync-status').textContent === '已同步');
+  };
   const open = async () => {
     p = await ctx.newPage();
     p.setDefaultTimeout(4500);
@@ -83,6 +94,7 @@ async function run(browser, url, width) {
   assert.match(await text('#inventory-list li:first-child'),/牛奶/);
   passed('B03');
   const before = await text('#inventory-list');
+  await synced();
   await p.close();
   await open();
   assert.equal(await text('#inventory-list'),before);
@@ -154,6 +166,7 @@ async function run(browser, url, width) {
   assert.equal(await text('#count-total'),'6');
   await confirm('#clear-data');
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),{unrelated:'keep'});
+  await synced();
   await p.reload();
   await p.waitForSelector('#recipe-recommendations li');
   assert.equal(await text('#count-total'),'0');
@@ -173,6 +186,7 @@ async function run(browser, url, width) {
   passed('B11');
   await p.fill('#threshold-days','31');
   await click('#threshold-form button');
+  await synced();
   await p.reload();
   await p.waitForSelector('#recipe-recommendations li');
   assert.equal(await p.inputValue('#threshold-days'),'3');
@@ -182,9 +196,12 @@ async function run(browser, url, width) {
 }
 
 (async()=>{
-  const b=await chromium.launch({channel:'msedge'});
+  const b=await chromium.launch(process.env.BROWSER_PATH
+    ? {executablePath:process.env.BROWSER_PATH}
+    : {channel:'msedge'});
+  const dataDir=mkdtempSync(path.join(os.tmpdir(),'fridge-browser-'));
   console.log(b.version(),os.release(),os.cpus()[0].model,process.version);
-  const server=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'19893'}});
+  const server=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'19893',FRIDGE_DATA_DIR:dataDir}});
   try {
     await new Promise((resolve,reject)=>{
       server.stdout.once('data',resolve);
@@ -192,5 +209,14 @@ async function run(browser, url, width) {
     });
     for(const url of [pathToFileURL(path.join(root,'index.html')).href,'http://127.0.0.1:19893/'])
       for(const width of [1366,390]) await run(b,url,width);
-  } finally {server.kill(); await b.close();}
+  } finally {
+    const exited = new Promise(resolve => {
+      if (server.exitCode !== null || server.signalCode !== null) resolve();
+      else server.once('exit', resolve);
+    });
+    server.kill();
+    await exited;
+    await b.close();
+    rmSync(dataDir, { recursive:true, force:true });
+  }
 })().catch(e=>{console.error(e);process.exitCode=1});

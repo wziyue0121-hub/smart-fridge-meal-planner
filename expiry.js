@@ -1,3 +1,4 @@
+import { getStorage } from './storage.js';
 export const thresholdKey = 'smartFridge.expiryThresholdDays';
 export const defaultThreshold = 3;
 
@@ -7,14 +8,14 @@ function validateThreshold(days) {
 }
 
 // Use the default if the saved setting is missing or invalid.
-export function loadThreshold(storage = localStorage) {
+export function loadThreshold(storage = getStorage()) {
   const raw = storage.getItem(thresholdKey);
   const days = raw === null ? defaultThreshold : Number(raw);
   return /^\d+$/.test(raw ?? '') && Number.isInteger(days) && days <= 30
     ? days : defaultThreshold;
 }
 
-export function saveThreshold(days, storage = localStorage) {
+export function saveThreshold(days, storage = getStorage()) {
   validateThreshold(days);
   storage.setItem(thresholdKey, String(days));
 }

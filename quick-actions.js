@@ -1,3 +1,4 @@
+import { getStorage } from './storage.js';
 import { getUsableStock, isUsableBatch, isValidDate, localToday, normalizeQuantity } from './expiry.js';
 import { checkStock, loadShoppingList, shoppingKey } from './stock-check.js';
 import { loadInventory, saveInventory } from './inventory-store.js';
@@ -25,7 +26,7 @@ export function deductForMeal(recipes, records, today = localToday()) {
   return next;
 }
 
-export function addPurchasedToInventory(selection, expiryDate, storage = localStorage,
+export function addPurchasedToInventory(selection, expiryDate, storage = getStorage(),
   today = localToday(), makeId = () => crypto.randomUUID()) {
   if (!isValidDate(expiryDate) || expiryDate < today)
     throw new Error('请填写今天或将来的到期日期。');

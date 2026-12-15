@@ -662,3 +662,44 @@ dialog::backdrop {
     padding: 10px 14px; border-radius: 12px; margin-block: 10px;
     background: #fff2d6; color: #784108; font-size: .93rem;
 }
+
+/* Account entry and synchronization controls. */
+[hidden] { display: none !important; }
+
+.account-panel {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: radial-gradient(ellipse at top, #dfece2, transparent 68%), #f6f8f4;
+}
+
+.account-card {
+  width: min(100%, 26rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid #d9e4d9;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 18px 56px #14352716;
+}
+
+.account-card h1 { margin: 1rem 0 0.35rem; }
+.account-card form { display: grid; gap: 0.6rem; margin-top: 1.25rem; }
+.account-card form label:not(:first-child) { margin-top: 0.45rem; }
+.account-card form .primary-button { margin-top: 0.5rem; }
+.account-card p { overflow-wrap: anywhere; }
+
+.account-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.9rem 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #d9e4d9;
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.account-toolbar > div { flex: 1 1 15rem; overflow-wrap: anywhere; }
+#sync-status { display: block; font-size: 0.92rem; }

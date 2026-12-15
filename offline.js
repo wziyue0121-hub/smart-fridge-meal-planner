@@ -66,6 +66,12 @@
     }
   });
 
+  // storage.js
+  var accountStorage;
+  function getStorage() {
+    return accountStorage ?? globalThis.localStorage;
+  }
+
   // ingredients.js
   async function loadCatalog(url = new URL("./ingredients.json", document.baseURI)) {
     if (true) {
@@ -98,12 +104,12 @@
     if (!Number.isInteger(days) || days < 0 || days > 30)
       throw new RangeError("临期阈值必须是 0–30 的整数");
   }
-  function loadThreshold(storage = localStorage) {
+  function loadThreshold(storage = getStorage()) {
     const raw = storage.getItem(thresholdKey);
     const days = raw === null ? defaultThreshold : Number(raw);
     return /^\d+$/.test(raw ?? "") && Number.isInteger(days) && days <= 30 ? days : defaultThreshold;
   }
-  function saveThreshold(days, storage = localStorage) {
+  function saveThreshold(days, storage = getStorage()) {
     validateThreshold(days);
     storage.setItem(thresholdKey, String(days));
   }
@@ -205,7 +211,7 @@
 
   // inventory-store.js
   var inventoryKey = "smart-fridge.inventory";
-  function readStoredArray(key, storage = localStorage) {
+  function readStoredArray(key, storage = getStorage()) {
     const saved = storage.getItem(key);
     try {
       const records = JSON.parse(saved);
@@ -214,10 +220,10 @@
       return [];
     }
   }
-  function loadInventory(storage = localStorage) {
+  function loadInventory(storage = getStorage()) {
     return readStoredArray(inventoryKey, storage).filter((record) => record && typeof record.id === "string" && record.id && typeof record.ingredientId === "string" && record.ingredientId.trim() && typeof record.unit === "string" && record.unit.trim() && Number.isFinite(record.quantity) && record.quantity >= 0 && isValidDate(record.expiryDate));
   }
-  function saveInventory(records, storage = localStorage) {
+  function saveInventory(records, storage = getStorage()) {
     storage.setItem(inventoryKey, JSON.stringify(records));
   }
 
@@ -534,13 +540,13 @@
       };
     });
   }
-  function loadShoppingList(storage = localStorage) {
+  function loadShoppingList(storage = getStorage()) {
     return readStoredArray(shoppingKey, storage).filter((row) => row && typeof row.ingredientId === "string" && row.ingredientId.trim() && typeof row.unit === "string" && row.unit.trim() && Number.isFinite(row.shortage) && row.shortage > 0);
   }
-  function clearShoppingList(storage = localStorage) {
+  function clearShoppingList(storage = getStorage()) {
     storage.removeItem(shoppingKey);
   }
-  function generateShoppingList(recipes, readStock, storage = localStorage) {
+  function generateShoppingList(recipes, readStock, storage = getStorage()) {
     const rows = checkStock(recipes, readStock());
     const items = rows.filter((row) => row.shortage > 0);
     const status = rows.some((row) => row.unitMismatch) ? "unit-mismatch" : items.length ? "saved" : "covered";
@@ -567,10 +573,10 @@
   function validIngredient(item) {
     return item && typeof item.ingredientId === "string" && item.ingredientId.trim() && typeof item.unit === "string" && item.unit.trim() && Number.isFinite(item.quantity) && item.quantity > 0;
   }
-  function loadCustomRecipes(storage = localStorage) {
+  function loadCustomRecipes(storage = getStorage()) {
     return readStoredArray(customRecipeKey, storage).filter((recipe) => recipe && typeof recipe.id === "string" && recipe.id.startsWith("custom-") && typeof recipe.name === "string" && recipe.name.trim() && Array.isArray(recipe.ingredients) && recipe.ingredients.length > 0 && recipe.ingredients.every(validIngredient));
   }
-  function addCustomRecipe(name, rows, catalog2, existingIds, storage = localStorage, makeId = () => crypto.randomUUID()) {
+  function addCustomRecipe(name, rows, catalog2, existingIds, storage = getStorage(), makeId = () => crypto.randomUUID()) {
     const ingredients = rows.map((row) => ({
       ingredientId: resolveIngredient(row.ingredient, catalog2, existingIds),
       unit: row.unit,
@@ -583,7 +589,7 @@
     storage.setItem(customRecipeKey, JSON.stringify([...loadCustomRecipes(storage), recipe]));
     return recipe;
   }
-  function removeCustomRecipe(id, storage = localStorage) {
+  function removeCustomRecipe(id, storage = getStorage()) {
     const current = loadCustomRecipes(storage);
     const next = current.filter((recipe) => recipe.id !== id);
     if (next.length === current.length) return false;
@@ -612,7 +618,7 @@
     }
     return next;
   }
-  function addPurchasedToInventory(selection, expiryDate, storage = localStorage, today = localToday(), makeId = () => crypto.randomUUID()) {
+  function addPurchasedToInventory(selection, expiryDate, storage = getStorage(), today = localToday(), makeId = () => crypto.randomUUID()) {
     if (!isValidDate(expiryDate) || expiryDate < today)
       throw new Error("请填写今天或将来的到期日期。");
     const key = (row) => JSON.stringify([row.ingredientId, row.unit, row.shortage]);
@@ -1079,10 +1085,10 @@
     }, "demo-status");
     byId("clear-data").onclick = safe(() => {
       if (!confirm("确定清空库存、购物清单、自定义菜谱与临期设置？")) return;
-      localStorage.removeItem(inventoryKey);
+      getStorage().removeItem(inventoryKey);
       clearShoppingList();
-      localStorage.removeItem(customRecipeKey);
-      localStorage.removeItem(thresholdKey);
+      getStorage().removeItem(customRecipeKey);
+      getStorage().removeItem(thresholdKey);
       resetView();
       setStatus("demo-status", "数据已清空。");
     }, "demo-status");

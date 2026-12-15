@@ -1,8 +1,9 @@
+import { getStorage } from './storage.js';
 import { isValidDate } from './expiry.js';
 
 export const inventoryKey = 'smart-fridge.inventory';
 
-export function readStoredArray(key, storage = localStorage) {
+export function readStoredArray(key, storage = getStorage()) {
   const saved = storage.getItem(key);
   try {
     const records = JSON.parse(saved);
@@ -12,7 +13,7 @@ export function readStoredArray(key, storage = localStorage) {
   }
 }
 
-export function loadInventory(storage = localStorage) {
+export function loadInventory(storage = getStorage()) {
   return readStoredArray(inventoryKey, storage).filter(record =>
     record && typeof record.id === 'string' && record.id &&
     typeof record.ingredientId === 'string' && record.ingredientId.trim() &&
@@ -21,6 +22,6 @@ export function loadInventory(storage = localStorage) {
     isValidDate(record.expiryDate));
 }
 
-export function saveInventory(records, storage = localStorage) {
+export function saveInventory(records, storage = getStorage()) {
   storage.setItem(inventoryKey, JSON.stringify(records));
 }
