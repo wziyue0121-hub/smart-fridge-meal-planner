@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Smart Fridge 智能冰箱",
+  "short_name": "Smart Fridge",
+  "description": "库存管理、菜谱推荐与购物清单",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#183c31",
+  "background_color": "#eff4ed",
+  "icons": [
+    {"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "units": {"pcs":"个", "g":"g", "ml":"ml", "bag":"袋", "bottle":"瓶", "box":"盒"},
+  "ingredients": [
+    {"id":"egg","name":"鸡蛋","unit":"pcs"},
+    {"id":"tomato","name":"番茄","unit":"pcs"},
+    {"id":"chicken","name":"鸡胸肉","unit":"g"},
+    {"id":"pork","name":"猪肉","unit":"g"},
+    {"id":"carrot","name":"胡萝卜","unit":"g"},
+    {"id":"broccoli","name":"西兰花","unit":"g"},
+    {"id":"potato","name":"土豆","unit":"g"},
+    {"id":"spinach","name":"菠菜","unit":"g"},
+    {"id":"tofu","name":"豆腐","unit":"g"},
+    {"id":"milk","name":"牛奶","unit":"ml"},
+    {"id":"rice","name":"米饭","unit":"g"},
+    {"id":"noodles","name":"面条","unit":"bag"}
+  ]
+}

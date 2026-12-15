@@ -1,0 +1,95 @@
+:root {
+    --forest: #183c31;
+    --muted: #4c6257;
+    --accent: #24634a;
+    --line: #cedeD3;
+}
+* { box-sizing: border-box; }
+.login-page {
+    margin: 0;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #eff4ed;
+    color: var(--forest);
+    font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+}
+.login-card {
+    width: min(850px, 100%);
+    display: grid;
+    grid-template-columns: .95fr 1fr;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #fff;
+    box-shadow: 0 18px 55px #1a3a2220;
+}
+.login-photo { background: #dbe9d5 url("/hero-illustration.jpg") center / cover; }
+.login-panel { padding: clamp(24px, 5vw, 48px); }
+.login-brand { display: flex; gap: 10px; align-items: center; font-weight: 750; }
+.login-brand img { border-radius: 9px; }
+.login-panel h1 { font-size: clamp(1.7rem, 4vw, 2.1rem); margin: 20px 0 6px; }
+.login-description { margin: 0 0 21px; color: var(--muted); }
+#account-form { display: grid; gap: 7px; }
+#account-form label { font-weight: 650; margin-top: 4px; }
+#account-form input, #account-form button {
+    width: 100%;
+    min-height: 45px;
+    font: inherit;
+    border-radius: 8px;
+}
+#account-form input { border: 1px solid var(--line); padding: 8px 11px; }
+#account-form button { border: 0; margin-top: 7px; background: var(--accent); color: #fff; font-weight: 720; cursor: pointer; }
+#account-form button:disabled { opacity: .7; cursor: wait; }
+#account-message { margin: 0; color: #9b302c; }
+#account-message:empty { display: none; }
+.login-switch { margin: 20px 0 0; color: var(--muted); }
+#switch-mode {
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+:where(input, button):focus-visible { outline: 2px solid #257451; outline-offset: 3px; }
+.account-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--forest);
+}
+.account-user { margin-right: auto; overflow-wrap: anywhere; }
+.account-bar button { width: auto; min-height: 38px; padding: 4px 9px; }
+.account-sync { color: var(--muted); overflow-wrap: anywhere; }
+.account-sync[data-status="error"] { color: #9b302c; }
+.account-sync[data-status="pending"] { color: #794819; }
+@media (max-width: 640px) {
+    .login-page { padding: 14px; }
+    .login-card { grid-template-columns: 1fr; }
+    .login-photo { min-height: 136px; }
+}
+
+/* Keep the assistant in the existing recipe column. */
+.assistant-note { color: var(--muted); line-height: 1.55; }
+#assistant-question {
+    display: block;
+    width: 100%;
+    margin: 0.35rem 0 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #cad9d1;
+    border-radius: 0.65rem;
+    font: inherit;
+    color: inherit;
+    resize: vertical;
+}
+.assistant-consent { display: flex; align-items: flex-start; gap: 0.5rem; }
+.assistant-consent input { flex: 0 0 auto; }
+.assistant-reply { padding: 0.85rem; background: #f1f6f2; border-radius: 0.65rem; }
+.assistant-reply p { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }

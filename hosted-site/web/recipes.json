@@ -1,0 +1,12 @@
+[
+  {"id":"recipe-a","name":"番茄炒蛋","ingredients":[{"ingredientId":"egg","unit":"pcs","quantity":3},{"ingredientId":"tomato","unit":"pcs","quantity":1}]},
+  {"id":"recipe-b","name":"蒸蛋","ingredients":[{"ingredientId":"egg","unit":"pcs","quantity":3}]},
+  {"id":"recipe-c","name":"西兰花炒鸡胸肉","ingredients":[{"ingredientId":"broccoli","unit":"g","quantity":180},{"ingredientId":"chicken","unit":"g","quantity":200}]},
+  {"id":"recipe-d","name":"胡萝卜炒肉","ingredients":[{"ingredientId":"carrot","unit":"g","quantity":150},{"ingredientId":"pork","unit":"g","quantity":200}]},
+  {"id":"recipe-e","name":"番茄豆腐汤","ingredients":[{"ingredientId":"tomato","unit":"pcs","quantity":2},{"ingredientId":"tofu","unit":"g","quantity":200}]},
+  {"id":"recipe-f","name":"牛奶土豆泥","ingredients":[{"ingredientId":"potato","unit":"g","quantity":250},{"ingredientId":"milk","unit":"ml","quantity":60}]},
+  {"id":"recipe-g","name":"菠菜炒蛋","ingredients":[{"ingredientId":"spinach","unit":"g","quantity":150},{"ingredientId":"egg","unit":"pcs","quantity":2}]},
+  {"id":"recipe-h","name":"胡萝卜蛋炒饭","ingredients":[{"ingredientId":"rice","unit":"g","quantity":250},{"ingredientId":"egg","unit":"pcs","quantity":2},{"ingredientId":"carrot","unit":"g","quantity":80}]},
+  {"id":"recipe-i","name":"番茄鸡蛋面","ingredients":[{"ingredientId":"tomato","unit":"pcs","quantity":2},{"ingredientId":"egg","unit":"pcs","quantity":1},{"ingredientId":"noodles","unit":"bag","quantity":1}]},
+  {"id":"recipe-j","name":"鸡肉土豆焖饭","ingredients":[{"ingredientId":"chicken","unit":"g","quantity":180},{"ingredientId":"potato","unit":"g","quantity":120},{"ingredientId":"rice","unit":"g","quantity":200}]}
+]

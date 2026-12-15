@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#183c31">
+    <title>登录 Smart Fridge</title>
+    <link rel="stylesheet" href="/account.css">
+    <link rel="manifest" href="/app.webmanifest">
+    <link rel="icon" href="/icon-192.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <script type="module" src="/login.js"></script>
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <div class="login-photo" aria-hidden="true"></div>
+        <section class="login-panel" aria-labelledby="account-title">
+            <div class="login-brand"><img src="/icon-192.png" width="38" height="38" alt="">Smart Fridge</div>
+            <h1 id="account-title">登录你的冰箱</h1>
+            <p class="login-description" id="account-description">用同一个账号，在手机和电脑上查看库存与购物清单。</p>
+            <form id="account-form">
+                <label for="username">用户名</label>
+                <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required>
+                <label for="password">密码</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button id="submit-account" type="submit">登录</button>
+                <p id="account-message" role="status" aria-live="polite"></p>
+            </form>
+            <p class="login-switch"><span id="switch-prompt">第一次使用？</span> <button type="button" id="switch-mode">创建账号</button></p>
+            <noscript>此应用需要开启 JavaScript。</noscript>
+        </section>
+    </main>
+</body>
+</html>
